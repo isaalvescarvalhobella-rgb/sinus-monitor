@@ -1,8 +1,1777 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#073b70"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Sinus Monitor"><title>Sinus Monitor — Simulador de ECG</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon-192.png"><link rel="stylesheet" href="style.css"></head><body><main class="app">
-<header class="brand"><img src="icon.svg" alt="Sinus Monitor"><div class="brand-copy"><h1><span>Sinus</span> Monitor</h1><p>Simulador de ECG, patologías, ritmos suplentes, marcapasos y colocación</p></div><div class="modes"><button id="learnBtn" class="active">Aprendizaje</button><button id="evalBtn">Evaluación</button></div></header>
-<section id="installCard" class="card install"><button id="installBtn" hidden>Instalar Sinus Monitor</button><p id="installHelp">iPhone/iPad: abrir en Safari → Compartir → Añadir a pantalla de inicio.</p></section>
-<section class="card controls"><label>Grupo temático<select id="group"></select></label><label id="traceWrap">Trazado a visualizar<select id="trace"></select></label></section>
-<section class="monitor"><div class="top"><strong id="lead">DERIVACIÓN: DII • 25 mm/s • 10 mm/mV</strong><span id="banner">Ritmo Sinusal Normal</span><div><button id="pause">Pausar</button><button id="speed">25 mm/s</button></div></div><div class="screen"><div class="canvas"><canvas id="ecg"></canvas></div><aside><div><small>FC (lpm)</small><b id="hr">72</b></div><div class="cyan"><small>SpO₂</small><b id="spo2">98%</b></div><div class="orange"><small>PA</small><b id="bp">120/78</b></div><div class="yellow"><small>FR</small><b id="rr">16</b></div></aside></div></section>
-<section id="learn" class="card"><h2><span id="title">Ritmo Sinusal Normal</span><em id="category"></em></h2><p id="desc"></p><ul id="criteria"></ul></section>
-<section id="evaluation" class="card hidden"><div class="eval-head"><strong>¿Qué muestra el monitor?</strong><span id="score">Aciertos: 0 / 0</span></div><div id="options" class="options"></div><div id="feedback" class="feedback"></div><button id="next" class="next">Siguiente trazado</button></section>
-</main><script src="app.js"></script></body></html>
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#073b70" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Sinus Monitor" />
+  <title>Sinus Monitor — Simulador de ECG</title>
+
+  <link id="faviconSvg" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='80 70 840 660'%3E%3Crect x='80' y='70' width='840' height='660' rx='150' fill='%23f5fbff'/%3E%3Cpath d='M150 390 C105 242 190 112 325 112 C405 112 461 157 500 210 C539 157 595 112 675 112 C810 112 895 242 850 390' fill='none' stroke='%23f25a00' stroke-width='42' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='178' y='260' width='644' height='378' rx='76' fill='%23f5fbff' stroke='%23073b70' stroke-width='42'/%3E%3Cpath d='M462 638 L452 686 H390 M538 638 L548 686 H610 M390 686 H610' fill='none' stroke='%23073b70' stroke-width='40' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M215 453 H260 C270 453 276 432 288 432 C300 432 305 453 317 453 H332 L346 338 L363 506 L380 453 H423 C434 453 440 432 452 432 C464 432 470 453 482 453 H493 L507 338 L524 506 L541 453 H584 C595 453 601 432 613 432 C625 432 631 453 643 453 H654 L668 338 L685 506 L702 453 H785' fill='none' stroke='%23f25a00' stroke-width='22' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link id="appleIcon" rel="apple-touch-icon" href="" />
+  <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+
+  <style>
+    :root {
+      --navy: #073b70;
+      --orange: #f25a00;
+      --ice: #f5fbff;
+      --card: #ffffff;
+      --border: #d6e4f0;
+      --text: #0f2942;
+      --muted: #5a7188;
+      --screen-bg: #06182c;
+      --trace-green: #22c55e;
+      --trace-orange: #ff7b29;
+      --trace-cyan: #38bdf8;
+      --ok-bg: #ecfdf5;
+      --ok-border: #10b981;
+      --ok-text: #065f46;
+      --err-bg: #fef2f2;
+      --err-border: #ef4444;
+      --err-text: #991b1b;
+    }
+
+    * { box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--ice);
+      color: var(--text);
+      padding: 14px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 840px;
+    }
+
+    .brand-header {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 12px 18px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      box-shadow: 0 8px 24px rgba(7, 59, 112, 0.08);
+    }
+
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 60px;
+      height: 60px;
+      flex-shrink: 0;
+    }
+
+    .brand-icon svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .brand-title h1 {
+      margin: 0;
+      font-size: 1.6rem;
+      font-weight: 800;
+      letter-spacing: -0.8px;
+      line-height: 1.1;
+    }
+
+    .brand-title .sinus { color: var(--navy); }
+    .brand-title .monitor { color: var(--orange); }
+    .brand-title p {
+      margin: 3px 0 0;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .mode-switch {
+      display: flex;
+      background: #eaf3fb;
+      padding: 4px;
+      border-radius: 14px;
+      gap: 4px;
+    }
+
+    .mode-btn {
+      border: none;
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      background: transparent;
+      color: var(--navy);
+      transition: all 0.2s;
+    }
+
+    .mode-btn.active {
+      background: var(--navy);
+      color: #ffffff;
+    }
+
+    .mode-btn.eval.active {
+      background: var(--orange);
+      color: #ffffff;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 8px 24px rgba(7, 59, 112, 0.06);
+    }
+
+    .controls-row {
+      display: grid;
+      grid-template-columns: 1.15fr 1.15fr 0.9fr;
+      gap: 10px;
+    }
+
+    .controls-row.eval-cols {
+      grid-template-columns: 1.3fr 1fr;
+    }
+
+    @media (max-width: 680px) {
+      .controls-row, .controls-row.eval-cols { grid-template-columns: 1fr; }
+    }
+
+    label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--navy);
+      margin-bottom: 5px;
+    }
+
+    select {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: #f9fcff;
+      color: var(--navy);
+      font-size: 0.88rem;
+      font-weight: 700;
+      outline: none;
+    }
+
+    select:focus { border-color: var(--navy); }
+
+    .monitor-shell {
+      background: var(--screen-bg);
+      border: 3px solid var(--navy);
+      border-radius: 20px;
+      padding: 14px;
+      margin-bottom: 12px;
+      color: #ffffff;
+      box-shadow: 0 12px 30px rgba(7, 59, 112, 0.18);
+    }
+
+    .monitor-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .lead-tag {
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: var(--trace-green);
+      letter-spacing: 0.3px;
+    }
+
+    .rhythm-banner {
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.1);
+      padding: 4px 10px;
+      border-radius: 8px;
+    }
+
+    .monitor-tools {
+      display: flex;
+      gap: 6px;
+    }
+
+    .tool-btn {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .tool-btn:hover { background: rgba(255, 255, 255, 0.22); }
+
+    .monitor-body {
+      display: grid;
+      grid-template-columns: 1fr 160px;
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 640px) {
+      .monitor-body { grid-template-columns: 1fr; }
+    }
+
+    .canvas-wrap {
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #041222;
+      height: 250px;
+    }
+
+    .canvas-wrap.multi-mode {
+      height: 480px;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .vitals-panel {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    @media (max-width: 640px) {
+      .vitals-panel { grid-template-columns: repeat(4, 1fr); }
+    }
+
+    .vital-box {
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 12px;
+      padding: 8px 10px;
+      border-left: 4px solid var(--trace-green);
+    }
+
+    .vital-box.spo2 { border-left-color: var(--trace-cyan); }
+    .vital-box.nibp { border-left-color: var(--trace-orange); }
+    .vital-box.resp { border-left-color: #facc15; }
+
+    .vital-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      opacity: 0.78;
+      text-transform: uppercase;
+    }
+
+    .vital-num {
+      font-size: 1.32rem;
+      font-weight: 800;
+      margin-top: 2px;
+      color: var(--trace-green);
+    }
+
+    .vital-box.spo2 .vital-num { color: var(--trace-cyan); }
+    .vital-box.nibp .vital-num { color: var(--trace-orange); font-size: 1.08rem; }
+    .vital-box.resp .vital-num { color: #facc15; font-size: 1.12rem; }
+
+    .edu-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--navy);
+      margin: 0 0 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .cat-pill {
+      font-size: 0.72rem;
+      background: #fff1e8;
+      color: var(--orange);
+      border: 1px solid #ffd2b5;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-weight: 800;
+    }
+
+    .edu-desc {
+      margin: 0 0 10px;
+      font-size: 0.88rem;
+      line-height: 1.5;
+      color: var(--text);
+    }
+
+    .criteria-list {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 0.85rem;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    .criteria-list li strong { color: var(--navy); }
+
+    .eval-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .score-pill {
+      background: #eaf3fb;
+      color: var(--navy);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    @media (max-width: 560px) {
+      .options-grid { grid-template-columns: 1fr; }
+    }
+
+    .opt-btn {
+      text-align: left;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: #f9fcff;
+      color: var(--navy);
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .opt-btn:hover:not(:disabled) {
+      border-color: var(--navy);
+      background: #eef6fd;
+    }
+
+    .opt-btn.correct {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: var(--ok-text);
+    }
+
+    .opt-btn.wrong {
+      background: var(--err-bg);
+      border-color: var(--err-border);
+      color: var(--err-text);
+    }
+
+    .feedback-box {
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 0.86rem;
+      line-height: 1.45;
+      margin-bottom: 10px;
+      display: none;
+    }
+
+    .next-btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 12px;
+      background: var(--orange);
+      color: #ffffff;
+      font-size: 0.92rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .hidden { display: none !important; }
+
+    .install-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 15px;
+      margin-bottom: 12px;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(7, 59, 112, 0.06);
+    }
+    .install-btn {
+      width: 100%;
+      border: 0;
+      border-radius: 11px;
+      padding: 12px 16px;
+      background: var(--orange);
+      color: #fff;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .install-btn[hidden] { display: none; }
+    .install-help { margin: 8px 0 0; color: var(--muted); font-size: 0.82rem; line-height: 1.4; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="brand-header" aria-label="Marca Sinus Monitor">
+      <div class="brand-left">
+        <div class="brand-icon">
+          <svg viewBox="80 70 840 790" role="img" aria-labelledby="logoTitle logoDesc">
+            <title id="logoTitle">Sinus Monitor</title>
+            <desc id="logoDesc">Corazón naranja envolviendo un monitor cardíaco azul con trazado electrocardiográfico.</desc>
+            <rect x="80" y="70" width="840" height="790" rx="150" fill="#f5fbff"/>
+            <path d="M150 390 C105 242 190 112 325 112 C405 112 461 157 500 210 C539 157 595 112 675 112 C810 112 895 242 850 390"
+                  fill="none" stroke="#f25a00" stroke-width="38" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="178" y="260" width="644" height="378" rx="76"
+                  fill="#f5fbff" stroke="#073b70" stroke-width="38"/>
+            <path d="M462 638 L452 686 H390 M538 638 L548 686 H610"
+                  fill="none" stroke="#073b70" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M390 686 H610" fill="none" stroke="#073b70" stroke-width="38" stroke-linecap="round"/>
+            <path d="M215 453 H260 C270 453 276 432 288 432 C300 432 305 453 317 453 H332 L346 338 L363 506 L380 453 H423 C434 453 440 432 452 432 C464 432 470 453 482 453 H493 L507 338 L524 506 L541 453 H584 C595 453 601 432 613 432 C625 432 631 453 643 453 H654 L668 338 L685 506 L702 453 H785"
+                  fill="none" stroke="#f25a00" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="brand-title">
+          <h1><span class="sinus">Sinus</span><span class="monitor"> Monitor</span></h1>
+          <p>Simulador de ECG</p>
+        </div>
+      </div>
+
+      <div class="mode-switch" role="tablist">
+        <button type="button" class="mode-btn active" id="btnLearn" onclick="setMode('learn')">Modo Aprendizaje</button>
+        <button type="button" class="mode-btn eval" id="btnEval" onclick="setMode('eval')">Modo Evaluación</button>
+      </div>
+    </header>
+
+    <section class="install-card" id="installCard">
+      <button type="button" class="install-btn" id="installBtn" hidden>Instalar Sinus Monitor</button>
+      <p class="install-help" id="installHelp">iPhone/iPad: abrir en Safari → Compartir → Añadir a pantalla de inicio.</p>
+    </section>
+
+    <section class="card">
+      <div class="controls-row" id="controlsRow">
+        <div>
+          <label for="groupSelect">Grupo temático</label>
+          <select id="groupSelect" onchange="onGroupChange()">
+            <option value="all">Todos los trazados (37)</option>
+            <option value="sinus">1. Alteraciones sinusales y supraventriculares</option>
+            <option value="blocks">2. Bloqueos AV y bloqueos de rama</option>
+            <option value="ectopy_vent">3. Extrasístoles (Bigeminismo / Trigeminismo / Tripletes) y arritmias ventriculares</option>
+            <option value="escape_rhythms">4. Ritmos suplentes / de escape (Unión y Ventricular)</option>
+            <option value="ischemia_infarct">5. Isquemia, infarto por cara, incompleto y secuela</option>
+            <option value="hypertrophy">6. Hipertrofias ventriculares (HVI y HVD)</option>
+            <option value="electrolytes_pace">7. Hiperkalemia, hipokalemia, fármacos y marcapasos</option>
+            <option value="special_errors">8. Dextrocardia, Brugada y errores de colocación</option>
+          </select>
+        </div>
+
+        <div id="rhythmSelectWrap">
+          <label for="rhythmSelect">Trazado a visualizar</label>
+          <select id="rhythmSelect" onchange="onRhythmChange()"></select>
+        </div>
+
+        <div>
+          <label for="leadSelect">Derivación / Vista</label>
+          <select id="leadSelect" onchange="onLeadChange()">
+            <option value="ALL12">Vista de 12 derivaciones</option>
+            <option value="DI">DI (Brazo der. – Brazo izq.)</option>
+            <option value="DII">DII (Cara inferior)</option>
+            <option value="DIII">DIII (Cara inferior)</option>
+            <option value="aVR">aVR (Brazo derecho)</option>
+            <option value="aVL">aVL (Lateral alta)</option>
+            <option value="aVF">aVF (Cara inferior)</option>
+            <option value="V1">V1 (Precordial derecha)</option>
+            <option value="V2">V2 (Precordial derecha/septal)</option>
+            <option value="V3">V3 (Precordial anterior)</option>
+            <option value="V4">V4 (Precordial anterior)</option>
+            <option value="V5">V5 (Precordial lateral)</option>
+            <option value="V6">V6 (Precordial lateral)</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <section class="monitor-shell">
+      <div class="monitor-topbar">
+        <span class="lead-tag" id="leadLabel">VISTA: 12 DERIVACIONES • 25 mm/s</span>
+        <span class="rhythm-banner" id="monitorBanner">Ritmo Sinusal Normal</span>
+        <div class="monitor-tools">
+          <button type="button" class="tool-btn" id="pauseBtn" onclick="togglePause()">Pausar</button>
+          <button type="button" class="tool-btn" id="speedBtn" onclick="toggleSpeed()">25 mm/s</button>
+        </div>
+      </div>
+
+      <div class="monitor-body">
+        <div class="canvas-wrap multi-mode" id="canvasWrap">
+          <canvas id="ecgCanvas"></canvas>
+        </div>
+
+        <div class="vitals-panel">
+          <div class="vital-box">
+            <div class="vital-label">FC (lpm)</div>
+            <div class="vital-num" id="valHr">72</div>
+          </div>
+          <div class="vital-box spo2">
+            <div class="vital-label">SpO₂ (%)</div>
+            <div class="vital-num" id="valSpo2">98%</div>
+          </div>
+          <div class="vital-box nibp">
+            <div class="vital-label">PA (mmHg)</div>
+            <div class="vital-num" id="valBp">120/78</div>
+          </div>
+          <div class="vital-box resp">
+            <div class="vital-label">FR (rpm)</div>
+            <div class="vital-num" id="valRr">16</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="learnPanel">
+      <h2 class="edu-title">
+        <span id="eduTitle">Ritmo Sinusal Normal</span>
+        <span class="cat-pill" id="eduCategory">Alteraciones sinusales</span>
+      </h2>
+      <p class="edu-desc" id="eduDesc"></p>
+      <ul class="criteria-list" id="eduCriteria"></ul>
+    </section>
+
+    <section class="card hidden" id="evalPanel">
+      <div class="eval-header">
+        <strong style="color:var(--navy);font-size:0.96rem;">¿Qué trazado, alteración o error técnico muestra el monitor?</strong>
+        <span class="score-pill" id="scorePill">Aciertos: 0 / 0</span>
+      </div>
+      <div class="options-grid" id="optionsGrid"></div>
+      <div class="feedback-box" id="evalFeedback"></div>
+      <button type="button" class="next-btn" onclick="nextQuestion()">Siguiente trazado →</button>
+    </section>
+  </div>
+
+  <script>
+    const LEADS_ORDER = ['DI', 'DII', 'DIII', 'aVR', 'aVL', 'aVF', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6'];
+
+    const TRACES = [
+      {
+        id: 'nsr',
+        group: 'sinus',
+        groupLabel: 'Alteraciones sinusales y supraventriculares',
+        name: 'Ritmo Sinusal Normal',
+        hr: 72, spo2: '98%', bp: '120/78', rr: 16,
+        type: 'sinus',
+        desc: 'Impulso sinusal normal con progresión fisiológica de R en V1–V6 y ondas positivas en derivaciones inferiores.',
+        criteria: [
+          '<strong>FC 60–100 lpm:</strong> intervalos R-R regulares.',
+          '<strong>Progresión precordial:</strong> onda R creciente de V1 a V6 con P positiva en DI, DII y DIII.'
+        ]
+      },
+      {
+        id: 'sinus_brady',
+        group: 'sinus',
+        groupLabel: 'Alteraciones sinusales y supraventriculares',
+        name: 'Bradicardia Sinusal',
+        hr: 44, spo2: '97%', bp: '105/65', rr: 14,
+        type: 'sinus',
+        desc: 'Descarga sinusal inferior a 60 lpm con morfología conservada.',
+        criteria: [
+          '<strong>FC &lt; 60 lpm:</strong> onda P sinusal antes de cada QRS.',
+          '<strong>Ritmo regular:</strong> QRS estrecho.'
+        ]
+      },
+      {
+        id: 'sinus_tachy',
+        group: 'sinus',
+        groupLabel: 'Alteraciones sinusales y supraventriculares',
+        name: 'Taquicardia Sinusal',
+        hr: 128, spo2: '96%', bp: '132/84', rr: 22,
+        type: 'sinus',
+        desc: 'Frecuencia sinusal superior a 100 lpm.',
+        criteria: [
+          '<strong>FC &gt; 100 lpm:</strong> onda P antes de cada QRS.',
+          '<strong>QRS estrecho:</strong> ritmo regular.'
+        ]
+      },
+      {
+        id: 'sinus_arrhythmia',
+        group: 'sinus',
+        groupLabel: 'Alteraciones sinusales y supraventriculares',
+        name: 'Arritmia Sinusal (Variación Cíclica R-R)',
+        hr: 68, spo2: '98%', bp: '118/74', rr: 16,
+        type: 'sinus_arrhythmia',
+        desc: 'Variación cíclica del intervalo R-R con ondas P sinusales normales.',
+        criteria: [
+          '<strong>P sinusal constante:</strong> variación fásica del R-R.'
+        ]
+      },
+      {
+        id: 'sinus_pause',
+        group: 'sinus',
+        groupLabel: 'Alteraciones sinusales y supraventriculares',
+        name: 'Pausa / Paro Sinusal',
+        hr: 52, spo2: '96%', bp: '104/66', rr: 16,
+        type: 'sinus_pause',
+        desc: 'Pausa transitoria sin onda P ni QRS por detención temporal del impulso sinusal.',
+        criteria: [
+          '<strong>Pausa sin P ni QRS:</strong> reanudación posterior del ritmo.'
+        ]
+      },
+      {
+        id: 'svt',
+        group: 'sinus',
+        groupLabel: 'Alteraciones sinusales y supraventriculares',
+        name: 'Taquicardia Supraventricular (TSV)',
+        hr: 170, spo2: '95%', bp: '102/68', rr: 22,
+        type: 'svt',
+        desc: 'Taquicardia regular de QRS estrecho originada por encima de la bifurcación del haz de His.',
+        criteria: [
+          '<strong>FC rápida y regular (150–220 lpm):</strong> QRS estrecho (&lt; 0,12 s).'
+        ]
+      },
+      {
+        id: 'afib',
+        group: 'sinus',
+        groupLabel: 'Alteraciones sinusales y supraventriculares',
+        name: 'Fibrilación Auricular (FA)',
+        hr: 118, spo2: '94%', bp: '108/70', rr: 20,
+        type: 'afib',
+        desc: 'Actividad auricular caótica sin ondas P y respuesta ventricular irregular.',
+        criteria: [
+          '<strong>Sin ondas P:</strong> ondas f irregulares y R-R irregularmente irregular.'
+        ]
+      },
+      {
+        id: 'flutter',
+        group: 'sinus',
+        groupLabel: 'Alteraciones sinusales y supraventriculares',
+        name: 'Aleteo (Flutter) Auricular 3:1',
+        hr: 100, spo2: '96%', bp: '115/74', rr: 18,
+        type: 'flutter',
+        desc: 'Ondas F en dientes de sierra (~300 lpm) con conducción 3:1.',
+        criteria: [
+          '<strong>Ondas F en dientes de sierra:</strong> más evidentes en DII y DIII.'
+        ]
+      },
+      {
+        id: 'avb1',
+        group: 'blocks',
+        groupLabel: 'Bloqueos AV y bloqueos de rama',
+        name: 'Bloqueo AV de 1.º Grado',
+        hr: 66, spo2: '98%', bp: '118/76', rr: 16,
+        type: 'avb1',
+        desc: 'PR prolongado (&gt; 0,20 s) constante con conducción 1:1.',
+        criteria: [
+          '<strong>PR &gt; 0,20 s:</strong> cada onda P conduce un QRS.'
+        ]
+      },
+      {
+        id: 'avb2_m1',
+        group: 'blocks',
+        groupLabel: 'Bloqueos AV y bloqueos de rama',
+        name: 'Bloqueo AV de 2.º Grado Mobitz I (Wenckebach)',
+        hr: 58, spo2: '97%', bp: '110/70', rr: 16,
+        type: 'avb2_m1',
+        desc: 'Alargamiento progresivo del PR hasta que una onda P no conduce.',
+        criteria: [
+          '<strong>PR progresivo:</strong> con latido bloqueado periódico.'
+        ]
+      },
+      {
+        id: 'avb2_m2',
+        group: 'blocks',
+        groupLabel: 'Bloqueos AV y bloqueos de rama',
+        name: 'Bloqueo AV de 2.º Grado Mobitz II',
+        hr: 48, spo2: '94%', bp: '96/60', rr: 18,
+        type: 'avb2_m2',
+        desc: 'Bloqueo súbito de ondas P sin alargamiento previo del PR.',
+        criteria: [
+          '<strong>PR constante:</strong> con bloqueo intermitente sin aviso previo.'
+        ]
+      },
+      {
+        id: 'avb3',
+        group: 'blocks',
+        groupLabel: 'Bloqueos AV y bloqueos de rama',
+        name: 'Bloqueo AV de 3.º Grado (Completo)',
+        hr: 36, spo2: '91%', bp: '86/50', rr: 20,
+        type: 'avb3',
+        desc: 'Disociación AV completa entre ondas P y complejos ventriculares.',
+        criteria: [
+          '<strong>Disociación AV:</strong> aurículas y ventrículos independientes.'
+        ]
+      },
+      {
+        id: 'rbbb',
+        group: 'blocks',
+        groupLabel: 'Bloqueos AV y bloqueos de rama',
+        name: 'Bloqueo Completo de Rama Derecha (BRD)',
+        hr: 74, spo2: '98%', bp: '122/78', rr: 16,
+        type: 'rbbb',
+        desc: 'QRS ancho (&ge; 0,12 s) con patrón rSR\' en V1–V2 y S empastada en DI y V6.',
+        criteria: [
+          '<strong>V1–V2:</strong> patrón rSR\' con T negativa.',
+          '<strong>DI y V6:</strong> onda S ancha y mellada.'
+        ]
+      },
+      {
+        id: 'lbbb',
+        group: 'blocks',
+        groupLabel: 'Bloqueos AV y bloqueos de rama',
+        name: 'Bloqueo Completo de Rama Izquierda (BRI)',
+        hr: 70, spo2: '97%', bp: '124/76', rr: 16,
+        type: 'lbbb',
+        desc: 'QRS ancho (&ge; 0,12 s) con onda R ancha en V5–V6/DI y QS/rS profunda en V1–V3.',
+        criteria: [
+          '<strong>V5–V6 y DI:</strong> R ancha y mellada con repolarización opuesta.',
+          '<strong>V1–V3:</strong> predominio negativo profundo.'
+        ]
+      },
+      {
+        id: 'pvc',
+        group: 'ectopy_vent',
+        groupLabel: 'Extrasístoles y arritmias ventriculares',
+        name: 'Extrasístoles Ventriculares Aisladas (EV)',
+        hr: 76, spo2: '97%', bp: '116/74', rr: 16,
+        type: 'pvc',
+        desc: 'Latidos ventriculares prematuros de QRS ancho sin onda P previa.',
+        criteria: [
+          '<strong>QRS ancho prematuro:</strong> sin onda P previa.'
+        ]
+      },
+      {
+        id: 'bigeminy',
+        group: 'ectopy_vent',
+        groupLabel: 'Extrasístoles y arritmias ventriculares',
+        name: 'Bigeminismo Ventricular',
+        hr: 74, spo2: '96%', bp: '112/70', rr: 16,
+        type: 'bigeminy',
+        desc: 'Alternancia 1:1 de latido sinusal y extrasístole ventricular.',
+        criteria: [
+          '<strong>Patrón 1:1:</strong> latido normal + extrasístole ventricular.'
+        ]
+      },
+      {
+        id: 'trigeminy',
+        group: 'ectopy_vent',
+        groupLabel: 'Extrasístoles y arritmias ventriculares',
+        name: 'Trigeminismo Ventricular',
+        hr: 72, spo2: '97%', bp: '116/74', rr: 16,
+        type: 'trigeminy',
+        desc: 'Dos latidos sinusales seguidos de una extrasístole ventricular.',
+        criteria: [
+          '<strong>Patrón cada 3 latidos:</strong> dos sinusales + una EV.'
+        ]
+      },
+      {
+        id: 'triplet_vent',
+        group: 'ectopy_vent',
+        groupLabel: 'Extrasístoles y arritmias ventriculares',
+        name: 'Triplete Ventricular (3 EV Consecutivas)',
+        hr: 82, spo2: '95%', bp: '108/68', rr: 18,
+        type: 'triplet_vent',
+        desc: 'Tres extrasístoles ventriculares consecutivas de QRS ancho.',
+        criteria: [
+          '<strong>Tres EV seguidas:</strong> salva breve de QRS ancho.'
+        ]
+      },
+      {
+        id: 'triplet_sv',
+        group: 'ectopy_vent',
+        groupLabel: 'Extrasístoles y arritmias ventriculares',
+        name: 'Triplete Supraventricular (3 Latidos Prematuros Estrechos)',
+        hr: 84, spo2: '97%', bp: '114/72', rr: 17,
+        type: 'triplet_sv',
+        desc: 'Tres latidos prematuros consecutivos de QRS estrecho.',
+        criteria: [
+          '<strong>Tres latidos estrechos seguidos:</strong> salva supraventricular corta.'
+        ]
+      },
+      {
+        id: 'vtach',
+        group: 'ectopy_vent',
+        groupLabel: 'Extrasístoles y arritmias ventriculares',
+        name: 'Taquicardia Ventricular Monomorfa',
+        hr: 176, spo2: '85%', bp: '78/44', rr: 26,
+        type: 'vtach',
+        desc: 'Taquicardia regular de QRS ancho (&gt; 0,12 s) de origen ventricular.',
+        criteria: [
+          '<strong>QRS ancho y regular:</strong> 150–220 lpm.'
+        ]
+      },
+      {
+        id: 'vfib',
+        group: 'ectopy_vent',
+        groupLabel: 'Extrasístoles y arritmias ventriculares',
+        name: 'Fibrilación Ventricular (FV)',
+        hr: 0, spo2: '--%', bp: '0/0', rr: 0,
+        type: 'vfib',
+        desc: 'Actividad eléctrica ventricular caótica sin gasto cardíaco.',
+        criteria: [
+          '<strong>Caos eléctrico:</strong> sin QRS ni ondas P/T.'
+        ]
+      },
+      {
+        id: 'escape_junctional',
+        group: 'escape_rhythms',
+        groupLabel: 'Ritmos suplentes / de escape',
+        name: 'Ritmo Suplente de la Unión / Nodal',
+        hr: 48, spo2: '96%', bp: '104/66', rr: 15,
+        type: 'escape_junctional',
+        desc: 'Ritmo de escape de la unión AV (40–55 lpm) con QRS estrecho.',
+        criteria: [
+          '<strong>FC 40–55 lpm:</strong> QRS estrecho sin P sinusal previa.'
+        ]
+      },
+      {
+        id: 'escape_ventricular',
+        group: 'escape_rhythms',
+        groupLabel: 'Ritmos suplentes / de escape',
+        name: 'Ritmo Suplente Ventricular (Idioventricular)',
+        hr: 32, spo2: '90%', bp: '84/50', rr: 18,
+        type: 'escape_ventricular',
+        desc: 'Ritmo suplente ventricular lento y regular (25–40 lpm) con QRS ancho.',
+        criteria: [
+          '<strong>FC 25–40 lpm:</strong> QRS ancho (&ge; 0,12 s).'
+        ]
+      },
+      {
+        id: 'stemi_inferior',
+        group: 'ischemia_infarct',
+        groupLabel: 'Isquemia, infarto por cara, incompleto y secuela',
+        name: 'IAMCEST Inferior (Elevación ST en DII y DIII)',
+        hr: 86, spo2: '94%', bp: '128/80', rr: 20,
+        type: 'stemi_inferior',
+        desc: 'Infarto agudo con elevación convexa del ST predominante en cara inferior (DII y DIII), con precordiales sin elevación inferior.',
+        criteria: [
+          '<strong>DII y DIII:</strong> elevación convexa del segmento ST.',
+          '<strong>Localización:</strong> cara inferior del ventrículo izquierdo.'
+        ]
+      },
+      {
+        id: 'stemi_anterior',
+        group: 'ischemia_infarct',
+        groupLabel: 'Isquemia, infarto por cara, incompleto y secuela',
+        name: 'IAMCEST Anterior / Precordial (Elevación ST en V2–V4)',
+        hr: 90, spo2: '93%', bp: '136/84', rr: 21,
+        type: 'stemi_anterior',
+        desc: 'Infarto agudo con elevación convexa del ST en derivaciones precordiales anteriores (V2–V4), mientras DII y DIII permanecen sin elevación.',
+        criteria: [
+          '<strong>V2–V4:</strong> elevación convexa del segmento ST.',
+          '<strong>Localización:</strong> cara anterior/septal.'
+        ]
+      },
+      {
+        id: 'nstemi_incomplete',
+        group: 'ischemia_infarct',
+        groupLabel: 'Isquemia, infarto por cara, incompleto y secuela',
+        name: 'Infarto Subendocárdico / Incompleto (IAMSEST)',
+        hr: 86, spo2: '95%', bp: '130/80', rr: 19,
+        type: 'nstemi_incomplete',
+        desc: 'Lesión subendocárdica con infradesnivel del ST y cambios de T sin elevación persistente tipo IAMCEST.',
+        criteria: [
+          '<strong>Infradesnivel del ST / inversión de T:</strong> en precordiales anteriores/laterales.'
+        ]
+      },
+      {
+        id: 'ischemia',
+        group: 'ischemia_infarct',
+        groupLabel: 'Isquemia, infarto por cara, incompleto y secuela',
+        name: 'Isquemia Miocárdica (Alteración de Repolarización / ST-T)',
+        hr: 82, spo2: '96%', bp: '134/82', rr: 18,
+        type: 'ischemia',
+        desc: 'Alteración isquémica de repolarización (descenso leve de ST / inversión de T) sin necrosis transmural.',
+        criteria: [
+          '<strong>Cambios en ST-T:</strong> sin elevación convexa aguda ni Q patológica.'
+        ]
+      },
+      {
+        id: 'old_mi',
+        group: 'ischemia_infarct',
+        groupLabel: 'Isquemia, infarto por cara, incompleto y secuela',
+        name: 'Secuela / Infarto Previo (Ondas Q Patológicas)',
+        hr: 70, spo2: '98%', bp: '124/76', rr: 16,
+        type: 'old_mi',
+        desc: 'Signo de infarto antiguo: onda Q patológica en las derivaciones de la zona afectada con ST ya isoeléctrico.',
+        criteria: [
+          '<strong>Onda Q patológica:</strong> deflexión negativa inicial marcada en DII, DIII y V2–V3.',
+          '<strong>ST isoeléctrico:</strong> sin lesión aguda activa.'
+        ]
+      },
+      {
+        id: 'lvh',
+        group: 'hypertrophy',
+        groupLabel: 'Hipertrofias ventriculares',
+        name: 'Hipertrofia Ventricular Izquierda (HVI)',
+        hr: 74, spo2: '98%', bp: '154/92', rr: 16,
+        type: 'lvh',
+        desc: 'R alta en V5–V6/DI con sobrecarga de repolarización y S profunda en precordiales derechas.',
+        criteria: [
+          '<strong>V5–V6 y DI:</strong> R alta con descenso de ST / T negativa.'
+        ]
+      },
+      {
+        id: 'rvh',
+        group: 'hypertrophy',
+        groupLabel: 'Hipertrofias ventriculares',
+        name: 'Hipertrofia Ventricular Derecha (HVD)',
+        hr: 84, spo2: '95%', bp: '116/74', rr: 18,
+        type: 'rvh',
+        desc: 'R alta en V1–V2 con inversión de onda T en precordiales derechas.',
+        criteria: [
+          '<strong>V1–V2:</strong> R prominente con T negativa.'
+        ]
+      },
+      {
+        id: 'hyperkalemia',
+        group: 'electrolytes_pace',
+        groupLabel: 'Electrolitos, fármacos y marcapasos',
+        name: 'Hiperkalemia (Potasio Alto — T Picudas)',
+        hr: 62, spo2: '96%', bp: '104/66', rr: 18,
+        type: 'hyperkalemia',
+        desc: 'Ondas T picudas y simétricas, más marcadas en precordiales.',
+        criteria: [
+          '<strong>T picuda y simétrica:</strong> especialmente visible en precordiales.'
+        ]
+      },
+      {
+        id: 'hypokalemia',
+        group: 'electrolytes_pace',
+        groupLabel: 'Electrolitos, fármacos y marcapasos',
+        name: 'Hipokalemia (Potasio Bajo — Aplanamiento T y Onda U)',
+        hr: 78, spo2: '97%', bp: '118/72', rr: 16,
+        type: 'hypokalemia',
+        desc: 'Aplanamiento de onda T, descenso del ST y onda U prominente.',
+        criteria: [
+          '<strong>T aplanada + onda U:</strong> más evidente en precordiales.'
+        ]
+      },
+      {
+        id: 'long_qt_drug',
+        group: 'electrolytes_pace',
+        groupLabel: 'Electrolitos, fármacos y marcapasos',
+        name: 'QT Largo por Fármacos',
+        hr: 68, spo2: '98%', bp: '118/76', rr: 16,
+        type: 'long_qt_drug',
+        desc: 'Intervalo QT prolongado asociado a fármacos.',
+        criteria: [
+          '<strong>QT prolongado:</strong> mayor separación entre QRS y onda T.'
+        ]
+      },
+      {
+        id: 'pace_capture',
+        group: 'electrolytes_pace',
+        groupLabel: 'Electrolitos, fármacos y marcapasos',
+        name: 'Marcapasos Normofuncionante (Espiga + Captura)',
+        hr: 70, spo2: '98%', bp: '122/76', rr: 16,
+        type: 'pace_capture',
+        desc: 'Espiga de marcapasos seguida de captura ventricular en todos los latidos.',
+        criteria: [
+          '<strong>Espiga + QRS:</strong> captura efectiva constante.'
+        ]
+      },
+      {
+        id: 'pace_loss_capture',
+        group: 'electrolytes_pace',
+        groupLabel: 'Electrolitos, fármacos y marcapasos',
+        name: 'Fallo de Captura de Marcapasos',
+        hr: 42, spo2: '92%', bp: '90/54', rr: 20,
+        type: 'pace_loss_capture',
+        desc: 'Espigas sin respuesta ventricular posterior en algunos latidos.',
+        criteria: [
+          '<strong>Espiga sin QRS:</strong> falla de captura en latidos intercalados.'
+        ]
+      },
+      {
+        id: 'dextrocardia',
+        group: 'special_errors',
+        groupLabel: 'Dextrocardia, Brugada y errores de colocación',
+        name: 'Dextrocardia Verdadera',
+        hr: 74, spo2: '98%', bp: '118/74', rr: 16,
+        type: 'dextrocardia',
+        desc: 'DI invertida (P, QRS y T negativos) y falta de progresión normal de R en precordiales V1–V6.',
+        criteria: [
+          '<strong>DI negativa + precordiales sin progresión normal:</strong> diferencia clave frente al error RA–LA.'
+        ]
+      },
+      {
+        id: 'brugada1',
+        group: 'special_errors',
+        groupLabel: 'Dextrocardia, Brugada y errores de colocación',
+        name: 'Patrón de Brugada Tipo 1 ("Coved")',
+        hr: 68, spo2: '98%', bp: '120/76', rr: 16,
+        type: 'brugada1',
+        desc: 'Elevación convexa ("coved") del ST con T negativa en V1–V2, manteniendo el resto de derivaciones sin ese patrón.',
+        criteria: [
+          '<strong>V1–V2:</strong> elevación convexa del ST con T negativa.'
+        ]
+      },
+      {
+        id: 'err_ra_la',
+        group: 'special_errors',
+        groupLabel: 'Dextrocardia, Brugada y errores de colocación',
+        name: 'Error Frontal: Inversión Brazo Derecho / Izquierdo (RA–LA)',
+        hr: 72, spo2: '98%', bp: '120/78', rr: 16,
+        type: 'err_ra_la',
+        desc: 'DI queda invertida (P, QRS y T negativos), pero las precordiales V1–V6 conservan su progresión normal.',
+        criteria: [
+          '<strong>DI invertida:</strong> pero precordiales V1–V6 normales (a diferencia de la dextrocardia).'
+        ]
+      },
+      {
+        id: 'err_ra_ll',
+        group: 'special_errors',
+        groupLabel: 'Dextrocardia, Brugada y errores de colocación',
+        name: 'Error Frontal: Inversión Brazo Derecho / Pierna Izq. (RA–LL)',
+        hr: 72, spo2: '98%', bp: '120/78', rr: 16,
+        type: 'err_ra_ll',
+        desc: 'DII y DIII aparecen invertidas por intercambio entre electrodo de brazo derecho y pierna izquierda.',
+        criteria: [
+          '<strong>DII y DIII invertidas:</strong> mientras V1–V6 permanecen normales.'
+        ]
+      },
+      {
+        id: 'err_la_ll',
+        group: 'special_errors',
+        groupLabel: 'Dextrocardia, Brugada y errores de colocación',
+        name: 'Error Frontal: Inversión Brazo Izq. / Pierna Izq. (LA–LL)',
+        hr: 72, spo2: '98%', bp: '120/78', rr: 16,
+        type: 'err_la_ll',
+        desc: 'DIII aparece invertida por intercambio entre brazo izquierdo y pierna izquierda.',
+        criteria: [
+          '<strong>DIII invertida:</strong> error sutil en frontales con precordiales normales.'
+        ]
+      },
+      {
+        id: 'err_prec_high',
+        group: 'special_errors',
+        groupLabel: 'Dextrocardia, Brugada y errores de colocación',
+        name: 'Error Precordial: V1–V2 colocados altos (2.º–3.º EIC)',
+        hr: 74, spo2: '98%', bp: '122/78', rr: 16,
+        type: 'err_prec_high',
+        desc: 'V1 y V2 muestran onda P negativa y patrón rSr\' con T negativa por colocación alta, mientras V3–V6 siguen normales.',
+        criteria: [
+          '<strong>V1–V2:</strong> P negativa y rSr\' por electrodos altos; V3–V6 normales.'
+        ]
+      },
+      {
+        id: 'err_prec_swap',
+        group: 'special_errors',
+        groupLabel: 'Dextrocardia, Brugada y errores de colocación',
+        name: 'Error Precordial: Intercambio de cables V1–V4',
+        hr: 72, spo2: '98%', bp: '120/78', rr: 16,
+        type: 'err_prec_swap',
+        desc: 'Ruptura de la progresión normal de V1 a V4 por cruce de cables precordiales.',
+        criteria: [
+          '<strong>Progresión V1–V4 alterada:</strong> por intercambio de electrodos en el tórax.'
+        ]
+      }
+    ];
+
+    let mode = 'learn';
+    let currentTrace = TRACES[0];
+    let selectedLead = 'ALL12';
+    let paused = false;
+    let speedMultiplier = 1;
+    let phase = 0;
+    let lastTime = performance.now();
+
+    let evalTarget = null;
+    let evalAnswered = false;
+    let scoreCorrect = 0;
+    let scoreTotal = 0;
+
+    const canvas = document.getElementById('ecgCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function updateCanvasHeightClass() {
+      const wrap = document.getElementById('canvasWrap');
+      wrap.classList.toggle('multi-mode', selectedLead === 'ALL12');
+      resizeCanvas();
+    }
+
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
+    function getFilteredTraces() {
+      const group = document.getElementById('groupSelect').value;
+      return group === 'all' ? TRACES : TRACES.filter(t => t.group === group);
+    }
+
+    function populateRhythmSelect() {
+      const list = getFilteredTraces();
+      const sel = document.getElementById('rhythmSelect');
+      sel.innerHTML = '';
+      list.forEach(t => {
+        const opt = document.createElement('option');
+        opt.value = t.id;
+        opt.textContent = t.name;
+        sel.appendChild(opt);
+      });
+      if (!list.some(t => t.id === currentTrace.id)) {
+        currentTrace = list[0];
+      }
+      sel.value = currentTrace.id;
+    }
+
+    function updateLeadLabel() {
+      const viewText = selectedLead === 'ALL12' ? 'VISTA: 12 DERIVACIONES' : `DERIVACIÓN: ${selectedLead}`;
+      const speedText = speedMultiplier === 1 ? '25 mm/s' : '50 mm/s';
+      document.getElementById('leadLabel').textContent = `${viewText} • ${speedText}`;
+    }
+
+    function setMode(newMode) {
+      mode = newMode;
+      const row = document.getElementById('controlsRow');
+      document.getElementById('btnLearn').classList.toggle('active', mode === 'learn');
+      document.getElementById('btnEval').classList.toggle('active', mode === 'eval');
+      document.getElementById('rhythmSelectWrap').classList.toggle('hidden', mode === 'eval');
+      document.getElementById('learnPanel').classList.toggle('hidden', mode === 'eval');
+      document.getElementById('evalPanel').classList.toggle('hidden', mode === 'learn');
+      row.classList.toggle('eval-cols', mode === 'eval');
+
+      if (mode === 'learn') {
+        populateRhythmSelect();
+        applyTrace(currentTrace);
+      } else {
+        nextQuestion();
+      }
+    }
+
+    function onGroupChange() {
+      if (mode === 'learn') {
+        populateRhythmSelect();
+        onRhythmChange();
+      } else {
+        nextQuestion();
+      }
+    }
+
+    function onRhythmChange() {
+      const id = document.getElementById('rhythmSelect').value;
+      const found = TRACES.find(t => t.id === id);
+      if (found) {
+        currentTrace = found;
+        applyTrace(currentTrace);
+      }
+    }
+
+    function onLeadChange() {
+      selectedLead = document.getElementById('leadSelect').value;
+      updateCanvasHeightClass();
+      updateLeadLabel();
+    }
+
+    function applyTrace(trace) {
+      currentTrace = trace;
+      updateLeadLabel();
+      document.getElementById('valHr').textContent = trace.hr === 0 ? '---' : trace.hr;
+      document.getElementById('valSpo2').textContent = trace.spo2;
+      document.getElementById('valBp').textContent = trace.bp;
+      document.getElementById('valRr').textContent = trace.rr === 0 ? '--' : trace.rr;
+
+      if (mode === 'learn') {
+        document.getElementById('monitorBanner').textContent = trace.name;
+        document.getElementById('eduTitle').textContent = trace.name;
+        document.getElementById('eduCategory').textContent = trace.groupLabel;
+        document.getElementById('eduDesc').textContent = trace.desc;
+        document.getElementById('eduCriteria').innerHTML = trace.criteria.map(c => `<li>${c}</li>`).join('');
+      } else {
+        document.getElementById('monitorBanner').textContent = 'Trazado oculto — Identifica el caso';
+      }
+    }
+
+    function togglePause() {
+      paused = !paused;
+      document.getElementById('pauseBtn').textContent = paused ? 'Reanudar' : 'Pausar';
+    }
+
+    function toggleSpeed() {
+      speedMultiplier = speedMultiplier === 1 ? 2 : 1;
+      document.getElementById('speedBtn').textContent = speedMultiplier === 1 ? '25 mm/s' : '50 mm/s';
+      updateLeadLabel();
+    }
+
+    function nextQuestion() {
+      const pool = getFilteredTraces();
+      let candidate = pool[Math.floor(Math.random() * pool.length)];
+      if (pool.length > 1 && evalTarget && candidate.id === evalTarget.id) {
+        candidate = pool[(pool.indexOf(candidate) + 1) % pool.length];
+      }
+      evalTarget = candidate;
+      evalAnswered = false;
+      applyTrace(evalTarget);
+
+      const distractors = TRACES.filter(t => t.id !== evalTarget.id)
+        .sort(() => Math.random() - 0.5)
+        .slice(0, 3);
+      const options = [evalTarget, ...distractors].sort(() => Math.random() - 0.5);
+
+      const grid = document.getElementById('optionsGrid');
+      grid.innerHTML = '';
+      options.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'opt-btn';
+        btn.textContent = opt.name;
+        btn.onclick = () => checkAnswer(opt, btn);
+        grid.appendChild(btn);
+      });
+
+      document.getElementById('evalFeedback').style.display = 'none';
+    }
+
+    function checkAnswer(selected, btnEl) {
+      if (evalAnswered) return;
+      evalAnswered = true;
+      scoreTotal++;
+
+      document.querySelectorAll('.opt-btn').forEach(b => {
+        b.disabled = true;
+        if (b.textContent === evalTarget.name) b.classList.add('correct');
+      });
+
+      const fb = document.getElementById('evalFeedback');
+      fb.style.display = 'block';
+
+      if (selected.id === evalTarget.id) {
+        scoreCorrect++;
+        fb.style.background = 'var(--ok-bg)';
+        fb.style.border = '1.5px solid var(--ok-border)';
+        fb.style.color = 'var(--ok-text)';
+        fb.innerHTML = `<strong>¡Correcto!</strong> Es <strong>${evalTarget.name}</strong>. ${evalTarget.desc}`;
+      } else {
+        btnEl.classList.add('wrong');
+        fb.style.background = 'var(--err-bg)';
+        fb.style.border = '1.5px solid var(--err-border)';
+        fb.style.color = 'var(--err-text)';
+        fb.innerHTML = `<strong>Incorrecto.</strong> Corresponde a <strong>${evalTarget.name}</strong>. ${evalTarget.desc}`;
+      }
+
+      document.getElementById('monitorBanner').textContent = evalTarget.name;
+      document.getElementById('scorePill').textContent = `Aciertos: ${scoreCorrect} / ${scoreTotal}`;
+    }
+
+    function gauss(x, mu, sigma, amp) {
+      return amp * Math.exp(-0.5 * Math.pow((x - mu) / sigma, 2));
+    }
+
+    function normalBeat(t, opts = {}) {
+      const pAmp = opts.pAmp ?? 0.14;
+      const qAmp = opts.qAmp ?? -0.10;
+      const rAmp = opts.rAmp ?? 1.00;
+      const sAmp = opts.sAmp ?? -0.22;
+      const tAmp = opts.tAmp ?? 0.28;
+      const tSigma = opts.tSigma ?? 0.042;
+      const prShift = opts.prShift ?? 0;
+      const qrsWidth = opts.qrsWidth ?? 0.014;
+      const rPrime = opts.rPrime ?? 0;
+      const stElev = opts.stElev ?? 0;
+      const uAmp = opts.uAmp ?? 0;
+
+      let y = 0;
+      y += gauss(t, 0.16 - prShift, 0.022, pAmp);
+      y += gauss(t, 0.30, qrsWidth * 0.8, qAmp);
+      y += gauss(t, 0.32, qrsWidth, rAmp);
+      y += gauss(t, 0.345, qrsWidth * 0.9, sAmp);
+      if (rPrime !== 0) y += gauss(t, 0.37, 0.014, rPrime);
+      if (stElev !== 0) y += gauss(t, 0.43, 0.06, stElev);
+      y += gauss(t, 0.56, tSigma, tAmp);
+      if (uAmp !== 0) y += gauss(t, 0.72, 0.032, uAmp);
+      return y;
+    }
+
+    function leadModifiers(type, lead) {
+      const precScale = {
+        DI:  { pAmp: 0.10, rAmp: 0.78, sAmp: -0.14, tAmp: 0.22 },
+        DII: { pAmp: 0.14, rAmp: 1.00, sAmp: -0.22, tAmp: 0.28 },
+        DIII:{ pAmp: 0.09, rAmp: 0.72, sAmp: -0.24, tAmp: 0.20 },
+        aVR: { pAmp: -0.10, qAmp: 0.06, rAmp: -0.72, sAmp: 0.14, tAmp: -0.20 },
+        aVL: { pAmp: 0.07, rAmp: 0.48, sAmp: -0.10, tAmp: 0.15 },
+        aVF: { pAmp: 0.12, rAmp: 0.88, sAmp: -0.20, tAmp: 0.24 },
+        V1: { rAmp: 0.22, sAmp: -0.65, tAmp: 0.05 },
+        V2: { rAmp: 0.38, sAmp: -0.58, tAmp: 0.16 },
+        V3: { rAmp: 0.68, sAmp: -0.40, tAmp: 0.28 },
+        V4: { rAmp: 1.05, sAmp: -0.25, tAmp: 0.32 },
+        V5: { rAmp: 1.15, sAmp: -0.15, tAmp: 0.30 },
+        V6: { rAmp: 0.95, sAmp: -0.10, tAmp: 0.25 }
+      }[lead] || {};
+
+      if (type === 'stemi_inferior') {
+        if (lead === 'DII' || lead === 'DIII' || lead === 'aVF') {
+          return { stElev: 0.46, tAmp: 0.14 };
+        }
+        return precScale;
+      }
+
+      if (type === 'stemi_anterior') {
+        if (lead === 'V2' || lead === 'V3' || lead === 'V4') {
+          return { ...precScale, stElev: 0.46, tAmp: 0.14 };
+        }
+        return precScale;
+      }
+
+      if (type === 'nstemi_incomplete') {
+        if (['V3', 'V4', 'V5', 'V6'].includes(lead)) {
+          return { ...precScale, stElev: -0.18, tAmp: -0.22 };
+        }
+        return precScale;
+      }
+
+      if (type === 'ischemia') {
+        if (['V4', 'V5', 'V6'].includes(lead)) {
+          return { ...precScale, stElev: -0.12, tAmp: -0.20 };
+        }
+        return precScale;
+      }
+
+      if (type === 'old_mi') {
+        if (['DII', 'DIII', 'aVF', 'V2', 'V3'].includes(lead)) {
+          return { ...precScale, qAmp: -0.44, rAmp: 0.48, stElev: 0, tAmp: -0.10 };
+        }
+        return precScale;
+      }
+
+      if (type === 'dextrocardia') {
+        if (lead === 'DI') {
+          return { pAmp: -0.13, qAmp: 0.08, rAmp: -0.88, sAmp: 0.16, tAmp: -0.24 };
+        }
+        if (lead === 'aVR') {
+          return { pAmp: 0.12, qAmp: -0.06, rAmp: 0.82, sAmp: -0.16, tAmp: 0.22 };
+        }
+        if (['V1', 'V2', 'V3', 'V4', 'V5', 'V6'].includes(lead)) {
+          const drop = { V1: 0.55, V2: 0.42, V3: 0.30, V4: 0.22, V5: 0.16, V6: 0.12 }[lead] || 0.25;
+          return { rAmp: drop, sAmp: -0.45, tAmp: -0.12 };
+        }
+        return {};
+      }
+
+      if (type === 'err_ra_la') {
+        if (lead === 'DI') {
+          return { pAmp: -0.13, qAmp: 0.08, rAmp: -0.92, sAmp: 0.18, tAmp: -0.25 };
+        }
+        if (lead === 'aVR') {
+          return { pAmp: 0.12, qAmp: -0.06, rAmp: 0.88, sAmp: -0.16, tAmp: 0.24 };
+        }
+        return precScale;
+      }
+
+      if (type === 'err_ra_ll') {
+        if (lead === 'DII' || lead === 'DIII') {
+          return { pAmp: -0.14, qAmp: 0.09, rAmp: -0.95, sAmp: 0.18, tAmp: -0.24 };
+        }
+        return precScale;
+      }
+
+      if (type === 'err_la_ll') {
+        if (lead === 'DIII') {
+          return { pAmp: -0.12, qAmp: 0.06, rAmp: -0.68, sAmp: 0.15, tAmp: -0.18 };
+        }
+        return precScale;
+      }
+
+      if (type === 'err_prec_high') {
+        if (lead === 'V1' || lead === 'V2') {
+          return { pAmp: -0.14, qAmp: 0, rAmp: 0.32, sAmp: -0.45, rPrime: 0.40, tAmp: -0.22 };
+        }
+        return precScale;
+      }
+
+      if (type === 'err_prec_swap') {
+        if (lead === 'V2') {
+          return { rAmp: 1.15, sAmp: -0.15, tAmp: 0.28 };
+        }
+        if (lead === 'V4') {
+          return { rAmp: 0.35, sAmp: -0.55, tAmp: 0.14 };
+        }
+        return precScale;
+      }
+
+      if (type === 'brugada1') {
+        if (lead === 'V1' || lead === 'V2') {
+          return { rAmp: 0.72, sAmp: -0.18, stElev: 0.42, tAmp: -0.34, tSigma: 0.05 };
+        }
+        return precScale;
+      }
+
+      if (type === 'rbbb') {
+        if (lead === 'V1' || lead === 'V2') {
+          return { rAmp: 0.42, sAmp: -0.30, rPrime: 0.68, qrsWidth: 0.024, tAmp: -0.24 };
+        }
+        if (lead === 'DI' || lead === 'V6') {
+          return { rAmp: 0.90, sAmp: -0.45, qrsWidth: 0.024 };
+        }
+        return precScale;
+      }
+
+      if (type === 'lbbb') {
+        if (lead === 'V5' || lead === 'V6' || lead === 'DI') {
+          return { rAmp: 1.05, rPrime: 0.72, sAmp: -0.10, qrsWidth: 0.028, tAmp: -0.28 };
+        }
+        if (lead === 'V1' || lead === 'V2' || lead === 'V3') {
+          return { rAmp: 0.12, sAmp: -0.95, qrsWidth: 0.028, tAmp: 0.24 };
+        }
+        return precScale;
+      }
+
+      if (type === 'lvh') {
+        if (lead === 'V5' || lead === 'V6') {
+          return { rAmp: 1.48, sAmp: -0.22, stElev: -0.12, tAmp: -0.26 };
+        }
+        if (lead === 'V1' || lead === 'V2') {
+          return { rAmp: 0.18, sAmp: -1.15 };
+        }
+        return precScale;
+      }
+
+      if (type === 'rvh') {
+        if (lead === 'V1' || lead === 'V2') {
+          return { rAmp: 0.95, sAmp: -0.14, stElev: -0.10, tAmp: -0.22 };
+        }
+        return precScale;
+      }
+
+      return precScale;
+    }
+
+    function sampleWaveform(type, xSec, lead) {
+      const mod = leadModifiers(type, lead);
+
+      switch (type) {
+        case 'sinus': {
+          const period = 60 / currentTrace.hr;
+          return normalBeat((xSec % period) / period, mod);
+        }
+        case 'sinus_arrhythmia': {
+          const cycle = xSec % 4.0;
+          const period = 0.88 + 0.22 * Math.sin((cycle / 4.0) * Math.PI * 2);
+          return normalBeat((xSec % period) / period, mod);
+        }
+        case 'sinus_pause': {
+          const cycle = xSec % 3.6;
+          if (cycle >= 1.5 && cycle <= 2.65) return 0;
+          return normalBeat((cycle % 0.85) / 0.85, mod);
+        }
+        case 'svt': {
+          const period = 60 / 170;
+          return normalBeat((xSec % period) / period, { pAmp: 0.04, tAmp: 0.22, ...mod });
+        }
+        case 'afib': {
+          const fWave = 0.05 * Math.sin(xSec * 44) + 0.035 * Math.sin(xSec * 67 + 1.2);
+          const beatIdx = Math.floor(xSec / 0.52);
+          const jitter = 0.16 * Math.sin(beatIdx * 2.7) + 0.09 * Math.cos(beatIdx * 4.1);
+          const localT = xSec - (beatIdx * 0.52 + jitter);
+          if (localT >= 0 && localT <= 0.45) {
+            return fWave + normalBeat(localT / 0.55, { pAmp: 0, ...mod });
+          }
+          return fWave;
+        }
+        case 'flutter': {
+          const fCycle = (xSec % 0.20) / 0.20;
+          const saw = -0.14 * (1 - fCycle) + 0.06 * Math.sin(fCycle * Math.PI * 2);
+          const qrsCycle = (xSec % 0.60) / 0.60;
+          return saw + normalBeat(qrsCycle, { pAmp: 0, tAmp: 0.12, ...mod });
+        }
+        case 'avb1': {
+          const period = 60 / 66;
+          return normalBeat((xSec % period) / period, { prShift: 0.10, ...mod });
+        }
+        case 'avb2_m1': {
+          const cycle = xSec % 3.2;
+          const idx = Math.floor(cycle / 0.8);
+          const localT = (cycle % 0.8) / 0.8;
+          if (idx === 3) return gauss(localT, 0.16, 0.022, mod.pAmp ?? 0.14);
+          return normalBeat(localT, { prShift: idx * 0.045, ...mod });
+        }
+        case 'avb2_m2': {
+          const cycle = xSec % 3.2;
+          const idx = Math.floor(cycle / 0.8);
+          const localT = (cycle % 0.8) / 0.8;
+          if (idx === 3) return gauss(localT, 0.16, 0.022, mod.pAmp ?? 0.14);
+          return normalBeat(localT, { prShift: 0.02, ...mod });
+        }
+        case 'avb3': {
+          const pT = (xSec % 0.75) / 0.75;
+          const vT = (xSec % 1.66) / 1.66;
+          return gauss(pT, 0.20, 0.025, 0.15) +
+                 normalBeat(vT, { pAmp: 0, qAmp: -0.05, rAmp: 0.85, sAmp: -0.35, qrsWidth: 0.026, tAmp: -0.22, ...mod });
+        }
+        case 'rbbb':
+        case 'lbbb':
+        case 'stemi_inferior':
+        case 'stemi_anterior':
+        case 'nstemi_incomplete':
+        case 'ischemia':
+        case 'old_mi':
+        case 'lvh':
+        case 'rvh':
+        case 'dextrocardia':
+        case 'brugada1':
+        case 'err_ra_la':
+        case 'err_ra_ll':
+        case 'err_la_ll':
+        case 'err_prec_high':
+        case 'err_prec_swap': {
+          const period = 60 / currentTrace.hr;
+          return normalBeat((xSec % period) / period, mod);
+        }
+        case 'pvc': {
+          const cycle = xSec % 2.4;
+          if (cycle < 0.8) return normalBeat(cycle / 0.8, mod);
+          if (cycle < 1.38) return normalBeat((cycle - 0.8) / 0.8, mod);
+          return normalBeat((cycle - 1.38) / 1.02, { pAmp: 0, qAmp: -0.15, rAmp: 1.15, sAmp: -0.55, qrsWidth: 0.030, tAmp: -0.38 });
+        }
+        case 'bigeminy': {
+          const cycle = xSec % 1.6;
+          if (cycle < 0.8) return normalBeat(cycle / 0.8, mod);
+          return normalBeat((cycle - 0.8) / 0.8, { pAmp: 0, qAmp: -0.14, rAmp: 1.12, sAmp: -0.52, qrsWidth: 0.028, tAmp: -0.35 });
+        }
+        case 'trigeminy': {
+          const cycle = xSec % 2.4;
+          if (cycle < 0.8) return normalBeat(cycle / 0.8, mod);
+          if (cycle < 1.6) return normalBeat((cycle - 0.8) / 0.8, mod);
+          return normalBeat((cycle - 1.6) / 0.8, { pAmp: 0, qAmp: -0.14, rAmp: 1.12, sAmp: -0.52, qrsWidth: 0.028, tAmp: -0.35 });
+        }
+        case 'triplet_vent': {
+          const cycle = xSec % 3.2;
+          if (cycle < 0.85) return normalBeat(cycle / 0.85, mod);
+          if (cycle < 1.70) return normalBeat((cycle - 0.85) / 0.85, mod);
+          if (cycle < 2.12) return normalBeat((cycle - 1.70) / 0.42, { pAmp: 0, qAmp: -0.15, rAmp: 1.15, sAmp: -0.52, qrsWidth: 0.028, tAmp: -0.35 });
+          if (cycle < 2.54) return normalBeat((cycle - 2.12) / 0.42, { pAmp: 0, qAmp: -0.15, rAmp: 1.15, sAmp: -0.52, qrsWidth: 0.028, tAmp: -0.35 });
+          if (cycle < 2.96) return normalBeat((cycle - 2.54) / 0.42, { pAmp: 0, qAmp: -0.15, rAmp: 1.15, sAmp: -0.52, qrsWidth: 0.028, tAmp: -0.35 });
+          return 0;
+        }
+        case 'triplet_sv': {
+          const cycle = xSec % 3.2;
+          if (cycle < 0.85) return normalBeat(cycle / 0.85, mod);
+          if (cycle < 1.70) return normalBeat((cycle - 0.85) / 0.85, mod);
+          if (cycle < 2.10) return normalBeat((cycle - 1.70) / 0.40, { pAmp: 0.08, tAmp: 0.22 });
+          if (cycle < 2.50) return normalBeat((cycle - 2.10) / 0.40, { pAmp: 0.08, tAmp: 0.22 });
+          if (cycle < 2.90) return normalBeat((cycle - 2.50) / 0.40, { pAmp: 0.08, tAmp: 0.22 });
+          return 0;
+        }
+        case 'escape_junctional': {
+          const period = 60 / 48;
+          return normalBeat((xSec % period) / period, { pAmp: 0, qrsWidth: 0.014, ...mod });
+        }
+        case 'escape_ventricular': {
+          const period = 60 / 32;
+          return normalBeat((xSec % period) / period, { pAmp: 0, qAmp: -0.12, rAmp: 0.95, sAmp: -0.45, qrsWidth: 0.032, tAmp: -0.32 });
+        }
+        case 'vtach': {
+          const period = 60 / 176;
+          const t = (xSec % period) / period;
+          return gauss(t, 0.28, 0.055, 0.95) + gauss(t, 0.45, 0.06, -0.55) + gauss(t, 0.72, 0.07, -0.25);
+        }
+        case 'vfib': {
+          return 0.42 * Math.sin(xSec * 23) * Math.cos(xSec * 7.3) +
+                 0.28 * Math.sin(xSec * 37 + 1.4) +
+                 0.16 * Math.cos(xSec * 13);
+        }
+        case 'hyperkalemia': {
+          const period = 60 / 62;
+          return normalBeat((xSec % period) / period, { pAmp: 0.07, qrsWidth: 0.019, tAmp: 0.80, tSigma: 0.023, ...mod });
+        }
+        case 'hypokalemia': {
+          const period = 60 / 78;
+          return normalBeat((xSec % period) / period, { stElev: -0.10, tAmp: 0.07, uAmp: 0.18, ...mod });
+        }
+        case 'long_qt_drug': {
+          const period = 60 / 68;
+          const t = (xSec % period) / period;
+          return gauss(t, 0.15, 0.022, 0.14) + gauss(t, 0.28, 0.012, -0.10) + gauss(t, 0.30, 0.014, 1.00) + gauss(t, 0.325, 0.013, -0.22) + gauss(t, 0.68, 0.052, 0.30);
+        }
+        case 'pace_capture': {
+          const period = 60 / 70;
+          const t = (xSec % period) / period;
+          const spike = gauss(t, 0.27, 0.003, 1.25);
+          return spike + normalBeat(t, { pAmp: 0, qAmp: -0.08, rAmp: 0.92, sAmp: -0.45, qrsWidth: 0.026, tAmp: -0.26 });
+        }
+        case 'pace_loss_capture': {
+          const cycle = xSec % 2.8;
+          const idx = Math.floor(cycle / 1.4);
+          const localT = (cycle % 1.4) / 1.4;
+          if (idx === 1) return gauss(localT, 0.27, 0.003, 1.25);
+          return gauss(localT, 0.27, 0.003, 1.25) +
+                 normalBeat(localT, { pAmp: 0, qAmp: -0.08, rAmp: 0.92, sAmp: -0.45, qrsWidth: 0.026, tAmp: -0.26 });
+        }
+        default:
+          return 0;
+      }
+    }
+
+    function drawGrid(w, h) {
+      ctx.fillStyle = '#041222';
+      ctx.fillRect(0, 0, w, h);
+
+      const step = 20;
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.10)';
+      ctx.lineWidth = 1;
+
+      for (let x = 0; x <= w; x += step) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h);
+        ctx.stroke();
+      }
+      for (let y = 0; y <= h; y += step) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+      }
+    }
+
+    function drawSingleChannel(w, top, height, leadName, pxPerSec, strokeColor, lineWidth) {
+      const midY = top + height * 0.56;
+      const ampScale = height * 0.34;
+
+      if (selectedLead === 'ALL12') {
+        ctx.strokeStyle = 'rgba(148, 197, 235, 0.14)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, top);
+        ctx.lineTo(w, top);
+        ctx.stroke();
+
+        ctx.fillStyle = '#93c5fd';
+        ctx.font = 'bold 11px Arial, Helvetica, sans-serif';
+        ctx.fillText(leadName, 8, top + 13);
+      }
+
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = lineWidth;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+
+      for (let x = 0; x <= w; x += 2) {
+        const tSec = phase + x / pxPerSec;
+        const val = sampleWaveform(currentTrace.type, tSec, leadName);
+        const y = midY - val * ampScale;
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+
+    function render(now) {
+      const dt = (now - lastTime) / 1000;
+      lastTime = now;
+      if (!paused) {
+        phase += dt * speedMultiplier;
+      }
+
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const w = rect.width;
+      const h = rect.height;
+      drawGrid(w, h);
+
+      const pxPerSec = 72 * speedMultiplier;
+      const strokeColor = currentTrace.group === 'special_errors' ? '#ff7b29' : '#22c55e';
+      const lineWidth = 1.4;
+
+      if (selectedLead === 'ALL12') {
+        const rowH = h / LEADS_ORDER.length;
+        LEADS_ORDER.forEach((leadName, index) => {
+          drawSingleChannel(w, index * rowH, rowH, leadName, pxPerSec * 0.85, strokeColor, lineWidth);
+        });
+      } else {
+        drawSingleChannel(w, 0, h, selectedLead, pxPerSec, strokeColor, lineWidth);
+      }
+
+      requestAnimationFrame(render);
+    }
+
+    let installPrompt = null;
+    const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+
+    if (isStandalone) {
+      document.getElementById('installCard').hidden = true;
+    } else if (!isIOS) {
+      document.getElementById('installHelp').textContent = 'Android: toca “Instalar Sinus Monitor”. Si el botón no aparece, usa el menú de Chrome → Instalar aplicación.';
+    }
+
+    window.addEventListener('beforeinstallprompt', event => {
+      event.preventDefault();
+      installPrompt = event;
+      document.getElementById('installBtn').hidden = false;
+    });
+
+    document.getElementById('installBtn').addEventListener('click', async () => {
+      if (!installPrompt) return;
+      installPrompt.prompt();
+      await installPrompt.userChoice;
+      installPrompt = null;
+      document.getElementById('installBtn').hidden = true;
+    });
+
+    window.addEventListener('appinstalled', () => {
+      document.getElementById('installCard').hidden = true;
+    });
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js'));
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const allOption = document.querySelector('#groupSelect option[value="all"]');
+      if (allOption) allOption.textContent = `Todos los trazados (${TRACES.length})`;
+      updateCanvasHeightClass();
+      populateRhythmSelect();
+      applyTrace(TRACES[0]);
+      requestAnimationFrame(render);
+
+      const svgEl = document.querySelector('.brand-icon svg');
+      if (!svgEl) return;
+      const svgData = new XMLSerializer().serializeToString(svgEl);
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 512;
+        const cctx = c.getContext('2d');
+        cctx.fillStyle = '#f5fbff';
+        cctx.fillRect(0, 0, 512, 512);
+        cctx.drawImage(img, 16, 16, 480, 480);
+        document.getElementById('appleIcon').href = c.toDataURL('image/png');
+      };
+      img.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgData)));
+    });
+  </script>
+</body>
+</html>

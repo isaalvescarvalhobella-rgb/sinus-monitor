@@ -1,15 +1,20 @@
-SINUS MONITOR — PUBLICAÇÃO NO GITHUB PAGES
+SINUS MONITOR — GITHUB PAGES
 
-1. Extraia todos os arquivos deste ZIP.
-2. Envie os arquivos individualmente para a raiz de um repositório GitHub.
-3. No GitHub, abra Settings > Pages.
-4. Selecione Deploy from a branch > main > /(root) e clique em Save.
-5. Aguarde o endereço HTTPS ficar disponível.
+Envie estes sete arquivos para a raiz do repositório:
+index.html
+manifest.webmanifest
+service-worker.js
+icon.svg
+icon-192.png
+icon-512.png
+README.txt
 
-ANDROID
-Abra o endereço no Chrome e toque em “Instalar Sinus Monitor”. Se o botão não aparecer, use o menu do Chrome > Instalar aplicativo.
+Depois configure Settings > Pages > Deploy from a branch > main > /(root).
 
-IPHONE / IPAD
-Abra o endereço no Safari, toque em Compartilhar e selecione “Adicionar à Tela de Início”. Abra o aplicativo uma vez com internet para armazenar os arquivos offline.
+ANDROID: abra no Chrome e toque em “Instalar Sinus Monitor”.
+IPHONE/IPAD: abra no Safari > Compartilhar > Adicionar à Tela de Início.
 
-O aplicativo contém 41 traçados e calcula essa quantidade automaticamente no seletor.
+Para uso offline, abra o aplicativo uma vez com internet após a instalação.
+
+O aplicativo contém 42 traçados; a quantidade exibida é atualizada automaticamente pelo código.
+Também inclui visualização conjunta e individual das 12 derivações: DI, DII, DIII, aVR, aVL, aVF e V1–V6.
