@@ -1095,6 +1095,226 @@
       }
     ];
 
+    // Características complementarias para una lectura electrocardiográfica más completa.
+    // Se suman a los criterios principales de cada trazado sin reemplazarlos.
+    const EXTRA_CRITERIA = {
+      nsr: [
+        '<strong>Regularidad:</strong> intervalos P-P y R-R constantes, con relación P:QRS 1:1.',
+        '<strong>Intervalos:</strong> PR entre 0,12–0,20 s y QRS &lt; 0,12 s.',
+        '<strong>Repolarización:</strong> ST isoeléctrico y onda T concordante con el QRS.'
+      ],
+      sinus_brady: [
+        '<strong>Origen sinusal:</strong> onda P positiva en DII y negativa en aVR antes de cada QRS.',
+        '<strong>Intervalos:</strong> PR constante y QRS habitualmente estrecho.',
+        '<strong>Diferencial:</strong> distinguir de ritmo de la unión, donde la P puede faltar o ser retrógrada.'
+      ],
+      sinus_tachy: [
+        '<strong>Inicio y fin:</strong> generalmente graduales, a diferencia de muchas TSV paroxísticas.',
+        '<strong>Onda P:</strong> puede superponerse parcialmente con la T a frecuencias elevadas, pero mantiene morfología sinusal.',
+        '<strong>Relación AV:</strong> conducción P:QRS 1:1 con PR relativamente constante.'
+      ],
+      sinus_arrhythmia: [
+        '<strong>Regularidad:</strong> variación gradual, no caótica, de los intervalos R-R.',
+        '<strong>Conducción:</strong> cada onda P conserva la misma morfología y conduce un QRS.',
+        '<strong>Diferencial:</strong> la presencia de ondas P sinusales permite diferenciarla de fibrilación auricular.'
+      ],
+      sinus_pause: [
+        '<strong>Durante la pausa:</strong> faltan simultáneamente P, QRS y T del ciclo esperado.',
+        '<strong>Reinicio:</strong> puede reaparecer el ritmo sinusal o surgir un latido/ritmo de escape.',
+        '<strong>Diferencial:</strong> en el bloqueo AV continúa la actividad auricular, con ondas P no conducidas.'
+      ],
+      svt: [
+        '<strong>Regularidad:</strong> intervalos R-R muy regulares, habitualmente con inicio y fin bruscos.',
+        '<strong>Actividad auricular:</strong> P oculta en el QRS/T o retrógrada inmediatamente después del QRS.',
+        '<strong>Diferencial:</strong> QRS ancho puede aparecer por aberrancia; debe diferenciarse de taquicardia ventricular.'
+      ],
+      afib: [
+        '<strong>Actividad auricular:</strong> ausencia de ondas P organizadas y línea de base fibrilatoria variable.',
+        '<strong>Respuesta ventricular:</strong> intervalos R-R irregularmente irregulares.',
+        '<strong>QRS:</strong> suele ser estrecho salvo aberrancia, bloqueo de rama o preexcitación.'
+      ],
+      flutter: [
+        '<strong>Actividad auricular:</strong> ondas F regulares, mejor visibles en DII, DIII, aVF y V1.',
+        '<strong>Conducción AV:</strong> puede ser fija o variable; la frecuencia ventricular depende de la relación de conducción.',
+        '<strong>Diferencial:</strong> la actividad auricular organizada lo distingue de la fibrilación auricular.'
+      ],
+      avb1: [
+        '<strong>Ritmo:</strong> P-P y R-R regulares con todas las ondas P conducidas.',
+        '<strong>PR:</strong> prolongado pero estable, sin latidos bloqueados.',
+        '<strong>QRS:</strong> puede ser estrecho o ancho según exista trastorno de conducción asociado.'
+      ],
+      avb2_m1: [
+        '<strong>Secuencia de Wenckebach:</strong> el PR se prolonga progresivamente antes de la P no conducida.',
+        '<strong>R-R:</strong> suele acortarse antes de la pausa; la pausa es menor que dos ciclos sinusales.',
+        '<strong>Localización orientativa:</strong> QRS estrecho sugiere con mayor frecuencia bloqueo nodal.'
+      ],
+      avb2_m2: [
+        '<strong>Conducción:</strong> caída súbita de un QRS tras una onda P, sin prolongación progresiva del PR.',
+        '<strong>Patrón:</strong> puede presentarse 2:1, 3:1 u otras relaciones de conducción.',
+        '<strong>Pista:</strong> QRS ancho y trastorno de rama asociado sugieren enfermedad infranodal.'
+      ],
+      avb3: [
+        '<strong>Disociación AV:</strong> las ondas P atraviesan el trazado sin relación fija con los QRS.',
+        '<strong>Frecuencias:</strong> la frecuencia auricular es mayor que la ventricular.',
+        '<strong>Escape:</strong> QRS estrecho orienta a escape de la unión; QRS ancho, a escape ventricular.'
+      ],
+      rbbb: [
+        '<strong>Precordiales derechas:</strong> rSR′, rsR′ o R terminal prominente en V1–V2.',
+        '<strong>Derivaciones laterales:</strong> onda S terminal ancha en DI, aVL, V5 y V6.',
+        '<strong>Duración:</strong> QRS ≥ 0,12 s en el bloqueo completo; entre 0,10–0,12 s orienta a bloqueo incompleto.',
+        '<strong>Repolarización secundaria:</strong> ST descendido y T negativa discordante en V1–V3.'
+      ],
+      lbbb: [
+        '<strong>Derivaciones laterales:</strong> R ancha, mellada o empastada en DI, aVL, V5–V6.',
+        '<strong>V1–V3:</strong> complejo predominantemente negativo, con S profunda y ancha.',
+        '<strong>Duración:</strong> QRS ≥ 0,12 s, con alteración de la activación desde el comienzo del complejo.',
+        '<strong>Repolarización secundaria:</strong> ST y T discordantes respecto del QRS principal.'
+      ],
+      pvc: [
+        '<strong>Acoplamiento:</strong> complejo prematuro con QRS ancho y morfología distinta al ritmo basal.',
+        '<strong>Actividad auricular:</strong> no existe onda P causal inmediatamente antes de la EV.',
+        '<strong>Después de la EV:</strong> suele observarse pausa compensadora completa.'
+      ],
+      bigeminy: [
+        '<strong>Patrón:</strong> cada latido sinusal es seguido por una EV, formando pares repetitivos.',
+        '<strong>Acoplamiento:</strong> el intervalo entre el latido sinusal y la EV suele ser semejante.',
+        '<strong>Morfología:</strong> las EV pueden ser monomorfas o presentar más de una forma.'
+      ],
+      trigeminy: [
+        '<strong>Patrón:</strong> dos complejos sinusales seguidos por una EV en secuencia repetitiva.',
+        '<strong>Periodicidad:</strong> la ectopia aparece cada tercer complejo del patrón.',
+        '<strong>Después de la EV:</strong> es frecuente una pausa compensadora.'
+      ],
+      triplet_vent: [
+        '<strong>Morfología:</strong> tres complejos ventriculares anchos consecutivos, sin P causal.',
+        '<strong>Frecuencia:</strong> si la salva es rápida, corresponde a una forma breve de TV no sostenida.',
+        '<strong>Retorno:</strong> el trazado vuelve espontáneamente al ritmo basal.'
+      ],
+      triplet_sv: [
+        '<strong>QRS:</strong> tres complejos prematuros habitualmente estrechos y consecutivos.',
+        '<strong>Onda P:</strong> puede ser precoz, de morfología diferente o quedar oculta en la T precedente.',
+        '<strong>Diferencial:</strong> la ausencia de QRS ancho favorece origen supraventricular, salvo aberrancia.'
+      ],
+      vtach: [
+        '<strong>Ritmo:</strong> taquicardia regular de complejos anchos y morfología uniforme.',
+        '<strong>Pistas de origen ventricular:</strong> disociación AV, latidos de captura o de fusión cuando están presentes.',
+        '<strong>Principio de seguridad:</strong> una taquicardia regular de QRS ancho debe considerarse ventricular hasta demostrar lo contrario.'
+      ],
+      vfib: [
+        '<strong>Organización:</strong> actividad completamente irregular, sin línea isoeléctrica ni complejos identificables.',
+        '<strong>Amplitud:</strong> puede ser gruesa al inicio y volverse fina con el tiempo.',
+        '<strong>Correlación:</strong> confirmar ausencia de pulso y excluir artefacto o cable desconectado.'
+      ],
+      escape_junctional: [
+        '<strong>Onda P:</strong> ausente, invertida en derivaciones inferiores o retrógrada antes/después del QRS.',
+        '<strong>QRS:</strong> habitualmente estrecho porque la activación ventricular utiliza el sistema His-Purkinje.',
+        '<strong>Contexto:</strong> aparece tras pausa sinusal o cuando el nodo sinusal descarga más lentamente.'
+      ],
+      escape_ventricular: [
+        '<strong>QRS:</strong> ancho, lento y de morfología ventricular anormal.',
+        '<strong>Actividad auricular:</strong> P ausente o disociada de los complejos ventriculares.',
+        '<strong>Diferencial:</strong> su frecuencia es menor que la de un ritmo idioventricular acelerado.'
+      ],
+      stemi_inferior: [
+        '<strong>Territorio:</strong> elevación del ST en al menos dos derivaciones contiguas inferiores: DII, DIII y aVF.',
+        '<strong>Cambios recíprocos:</strong> descenso del ST en DI y aVL puede reforzar el patrón.',
+        '<strong>Extensión:</strong> valorar derivaciones derechas y posteriores cuando corresponda.'
+      ],
+      stemi_anterior: [
+        '<strong>Territorio:</strong> elevación del ST en derivaciones precordiales contiguas, especialmente V2–V4.',
+        '<strong>Evolución:</strong> pueden aparecer pérdida de progresión de R, ondas Q y posterior inversión de T.',
+        '<strong>Extensión:</strong> V1–V2 orientan a región septal; V5–V6, DI y aVL a extensión lateral.'
+      ],
+      nstemi_incomplete: [
+        '<strong>ST–T:</strong> descenso horizontal/descendente del ST o inversión dinámica de T en derivaciones contiguas.',
+        '<strong>Sin elevación persistente:</strong> no presenta el patrón diagnóstico de elevación del ST.',
+        '<strong>Limitación:</strong> el ECG aislado no confirma infarto; requiere clínica y biomarcadores.'
+      ],
+      ischemia: [
+        '<strong>Onda T:</strong> inversión simétrica y profunda puede sugerir isquemia, según contexto y territorio.',
+        '<strong>Segmento ST:</strong> el descenso nuevo o dinámico es más significativo en derivaciones contiguas.',
+        '<strong>Comparación:</strong> revisar ECG previos y cambios seriados; considerar causas no isquémicas de ST–T.'
+      ],
+      old_mi: [
+        '<strong>Onda Q:</strong> debe aparecer en derivaciones anatómicamente contiguas para apoyar una secuela territorial.',
+        '<strong>Progresión de R:</strong> puede existir pérdida de fuerzas anteriores según el territorio afectado.',
+        '<strong>Limitación:</strong> ondas Q también pueden tener causas no isquémicas; correlacionar con antecedentes e imágenes.'
+      ],
+      lvh: [
+        '<strong>Voltaje:</strong> índice de Sokolow-Lyon S(V1) + R(V5 o V6) ≥ 35 mm; también apoyan R en aVL ≥ 12 mm o R en V5 &gt; 25 mm.',
+        '<strong>Repolarización:</strong> patrón de sobrecarga con ST descendido y T negativa asimétrica lateral.',
+        '<strong>Apoyo:</strong> puede asociarse a desviación del eje a la izquierda, QRS algo prolongado y aumento del tiempo de deflexión intrinsecoide.',
+        '<strong>Limitación:</strong> los criterios de voltaje apoyan el diagnóstico, pero deben correlacionarse con edad, constitución e imagen cardíaca.'
+      ],
+      rvh: [
+        '<strong>V1:</strong> R dominante o relación R/S &gt; 1, sin explicación por bloqueo de rama.',
+        '<strong>Eje:</strong> desviación del eje QRS a la derecha puede apoyar el diagnóstico.',
+        '<strong>Repolarización:</strong> ST descendido y T negativa en V1–V3 pueden reflejar sobrecarga derecha.'
+      ],
+      hyperkalemia: [
+        '<strong>Evolución inicial:</strong> ondas T altas, estrechas, simétricas y picudas.',
+        '<strong>Progresión:</strong> aplanamiento/desaparición de P, prolongación de PR y ensanchamiento del QRS.',
+        '<strong>ST–QT:</strong> el ST puede integrarse en la fase ascendente de la T; la T aumenta sin necesidad de prolongación del QTc.',
+        '<strong>Gravedad:</strong> puede evolucionar a patrón sinusoidal, arritmias ventriculares o asistolia.'
+      ],
+      hypokalemia: [
+        '<strong>Repolarización:</strong> descenso del ST, T aplanada o invertida y onda U prominente.',
+        '<strong>Intervalo aparente:</strong> puede parecer QT largo por prolongación del complejo QU.',
+        '<strong>Conducción:</strong> el PR puede prolongarse ligeramente; en casos avanzados aumentan la amplitud y duración de P y QRS.',
+        '<strong>Ritmo:</strong> aumenta la susceptibilidad a ectopia y arritmias auriculares o ventriculares.'
+      ],
+      long_qt_drug: [
+        '<strong>Medición:</strong> medir desde el inicio del QRS hasta el final de la T y corregir por la frecuencia cardíaca.',
+        '<strong>Morfología:</strong> T ancha, bifásica o con retorno tardío a la línea de base puede dificultar el final del QT.',
+        '<strong>Riesgo:</strong> QTc marcadamente prolongado favorece torsades de pointes, especialmente con bradicardia o alteraciones electrolíticas.'
+      ],
+      pace_capture: [
+        '<strong>Captura:</strong> cada espiga ventricular es seguida inmediatamente por un QRS estimulado.',
+        '<strong>Morfología:</strong> la estimulación ventricular convencional suele producir QRS ancho con repolarización discordante.',
+        '<strong>Sensado:</strong> las espigas deben respetar la actividad cardíaca espontánea cuando el modo lo requiere.'
+      ],
+      pace_loss_capture: [
+        '<strong>Hallazgo central:</strong> una o más espigas no son seguidas por onda P o QRS, según la cámara estimulada.',
+        '<strong>Intermitencia:</strong> puede alternar captura efectiva con estímulos fallidos.',
+        '<strong>Diferencial:</strong> distinguir de fallo de salida, donde falta la espiga esperada, y de problemas de sensado.'
+      ],
+      dextrocardia: [
+        '<strong>Plano frontal:</strong> DI predominantemente negativa y aVR positiva.',
+        '<strong>Precordiales:</strong> progresión de R invertida o pobre desde V1 hacia V6 izquierdas.',
+        '<strong>Diferencial:</strong> la inversión RA–LA altera derivaciones de miembros, pero conserva la progresión precordial normal.'
+      ],
+      brugada1: [
+        '<strong>Localización:</strong> patrón en V1–V2, registradas en posición estándar o espacios intercostales altos.',
+        '<strong>Morfología:</strong> elevación descendente tipo coved del ST seguida por T negativa.',
+        '<strong>Diferencial:</strong> excluir colocación alta incorrecta, bloqueo de rama y fenocopias por fármacos/electrolitos.'
+      ],
+      err_ra_la: [
+        '<strong>Derivaciones de miembros:</strong> DI se invierte y aVR puede resultar inesperadamente positiva.',
+        '<strong>Intercambio:</strong> DII y DIII cambian entre sí; aVL y aVR también se intercambian.',
+        '<strong>Clave:</strong> aVF y las precordiales permanecen sin cambios.'
+      ],
+      err_ra_ll: [
+        '<strong>Derivación característica:</strong> DII se vuelve predominantemente negativa.',
+        '<strong>Intercambio:</strong> DI y DIII cambian de identidad; aVR y aVF se intercambian.',
+        '<strong>Verificación:</strong> revisar polaridad de P y coherencia entre las derivaciones de miembros.'
+      ],
+      err_la_ll: [
+        '<strong>Derivación característica:</strong> DIII se invierte.',
+        '<strong>Intercambio:</strong> DI y DII cambian de identidad; aVL y aVF se intercambian.',
+        '<strong>Pista:</strong> puede ser sutil si la morfología basal de las derivaciones es parecida.'
+      ],
+      err_prec_high: [
+        '<strong>V1–V2:</strong> puede aparecer P negativa, rSr′ y alteraciones de ST–T que simulan patología.',
+        '<strong>Progresión:</strong> la transición precordial puede resultar anormal o tardía.',
+        '<strong>Confirmación:</strong> repetir con V1–V2 en el 4.º espacio intercostal paraesternal.'
+      ],
+      err_prec_swap: [
+        '<strong>Progresión de R:</strong> aumento y caída bruscos o secuencia no fisiológica entre precordiales consecutivas.',
+        '<strong>Coherencia:</strong> cambios aislados que no siguen un territorio anatómico sugieren intercambio.',
+        '<strong>Confirmación:</strong> comprobar etiquetas/cables y repetir el registro con colocación correcta.'
+      ]
+    };
+
     let mode = 'learn';
     let currentTrace = TRACES[0];
     let selectedLead = 'ALL12';
@@ -1209,7 +1429,8 @@
         document.getElementById('eduTitle').textContent = trace.name;
         document.getElementById('eduCategory').textContent = trace.groupLabel;
         document.getElementById('eduDesc').textContent = trace.desc;
-        document.getElementById('eduCriteria').innerHTML = trace.criteria.map(c => `<li>${c}</li>`).join('');
+        const expandedCriteria = [...trace.criteria, ...(EXTRA_CRITERIA[trace.id] || [])];
+        document.getElementById('eduCriteria').innerHTML = expandedCriteria.map(c => `<li>${c}</li>`).join('');
       } else {
         document.getElementById('monitorBanner').textContent = 'Trazado oculto — Identifica el caso';
       }
@@ -1656,21 +1877,21 @@
       }
     }
 
-    function drawSingleChannel(w, top, height, leadName, pxPerSec, strokeColor, lineWidth) {
+    function drawSingleChannel(left, width, top, height, leadName, pxPerSec, strokeColor, lineWidth) {
       const midY = top + height * 0.56;
-      const ampScale = height * 0.34;
+      const ampScale = height * 0.38;
 
       if (selectedLead === 'ALL12') {
         ctx.strokeStyle = 'rgba(148, 197, 235, 0.14)';
         ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(0, top);
-        ctx.lineTo(w, top);
+        ctx.moveTo(left, top);
+        ctx.lineTo(left + width, top);
         ctx.stroke();
 
         ctx.fillStyle = '#93c5fd';
-        ctx.font = 'bold 11px Arial, Helvetica, sans-serif';
-        ctx.fillText(leadName, 8, top + 13);
+        ctx.font = 'bold 12px Arial, Helvetica, sans-serif';
+        ctx.fillText(leadName, left + 8, top + 15);
       }
 
       ctx.strokeStyle = strokeColor;
@@ -1678,12 +1899,12 @@
       ctx.lineJoin = 'round';
       ctx.beginPath();
 
-      for (let x = 0; x <= w; x += 2) {
+      for (let x = 0; x <= width; x += 2) {
         const tSec = phase + x / pxPerSec;
         const val = sampleWaveform(currentTrace.type, tSec, leadName);
         const y = midY - val * ampScale;
-        if (x === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
+        if (x === 0) ctx.moveTo(left + x, y);
+        else ctx.lineTo(left + x, y);
       }
       ctx.stroke();
     }
@@ -1705,12 +1926,32 @@
       const lineWidth = 1.4;
 
       if (selectedLead === 'ALL12') {
-        const rowH = h / LEADS_ORDER.length;
+        const columnW = w / 2;
+        const rowH = h / 6;
+
+        ctx.strokeStyle = 'rgba(148, 197, 235, 0.22)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(columnW, 0);
+        ctx.lineTo(columnW, h);
+        ctx.stroke();
+
         LEADS_ORDER.forEach((leadName, index) => {
-          drawSingleChannel(w, index * rowH, rowH, leadName, pxPerSec * 0.85, strokeColor, lineWidth);
+          const column = index < 6 ? 0 : 1;
+          const row = index % 6;
+          drawSingleChannel(
+            column * columnW,
+            columnW,
+            row * rowH,
+            rowH,
+            leadName,
+            pxPerSec * 0.85,
+            strokeColor,
+            lineWidth
+          );
         });
       } else {
-        drawSingleChannel(w, 0, h, selectedLead, pxPerSec, strokeColor, lineWidth);
+        drawSingleChannel(0, w, 0, h, selectedLead, pxPerSec, strokeColor, lineWidth);
       }
 
       requestAnimationFrame(render);
