@@ -107,6 +107,34 @@
       gap: 4px;
     }
 
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .language-switch {
+      display: flex;
+      padding: 4px;
+      gap: 3px;
+      border-radius: 12px;
+      background: #fff3eb;
+    }
+
+    .lang-btn {
+      border: 0;
+      border-radius: 8px;
+      padding: 8px 10px;
+      background: transparent;
+      color: var(--orange);
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .lang-btn.active { background: var(--orange); color: #fff; }
+
     .mode-btn {
       border: none;
       padding: 9px 14px;
@@ -467,9 +495,15 @@
         </div>
       </div>
 
-      <div class="mode-switch" role="tablist">
-        <button type="button" class="mode-btn active" id="btnLearn" onclick="setMode('learn')">Modo Aprendizaje</button>
-        <button type="button" class="mode-btn eval" id="btnEval" onclick="setMode('eval')">Modo Evaluación</button>
+      <div class="header-actions">
+        <div class="language-switch" aria-label="Idioma">
+          <button type="button" class="lang-btn active" id="btnES" onclick="setLanguage('es')">ES</button>
+          <button type="button" class="lang-btn" id="btnPT" onclick="setLanguage('pt')">PT</button>
+        </div>
+        <div class="mode-switch" role="tablist">
+          <button type="button" class="mode-btn active" id="btnLearn" onclick="setMode('learn')">Modo Aprendizaje</button>
+          <button type="button" class="mode-btn eval" id="btnEval" onclick="setMode('eval')">Modo Evaluación</button>
+        </div>
       </div>
     </header>
 
@@ -481,7 +515,7 @@
     <section class="card">
       <div class="controls-row" id="controlsRow">
         <div>
-          <label for="groupSelect">Grupo temático</label>
+          <label for="groupSelect" id="groupLabelText">Grupo temático</label>
           <select id="groupSelect" onchange="onGroupChange()">
             <option value="all">Todos los trazados (37)</option>
             <option value="sinus">1. Alteraciones sinusales y supraventriculares</option>
@@ -496,12 +530,12 @@
         </div>
 
         <div id="rhythmSelectWrap">
-          <label for="rhythmSelect">Trazado a visualizar</label>
+          <label for="rhythmSelect" id="rhythmLabelText">Trazado a visualizar</label>
           <select id="rhythmSelect" onchange="onRhythmChange()"></select>
         </div>
 
         <div>
-          <label for="leadSelect">Derivación / Vista</label>
+          <label for="leadSelect" id="leadLabelText">Derivación / Vista</label>
           <select id="leadSelect" onchange="onLeadChange()">
             <option value="ALL12">Vista de 12 derivaciones</option>
             <option value="DI">DI (Brazo der. – Brazo izq.)</option>
@@ -568,12 +602,12 @@
 
     <section class="card hidden" id="evalPanel">
       <div class="eval-header">
-        <strong style="color:var(--navy);font-size:0.96rem;">¿Qué trazado, alteración o error técnico muestra el monitor?</strong>
+        <strong id="evalQuestion" style="color:var(--navy);font-size:0.96rem;">¿Qué trazado, alteración o error técnico muestra el monitor?</strong>
         <span class="score-pill" id="scorePill">Aciertos: 0 / 0</span>
       </div>
       <div class="options-grid" id="optionsGrid"></div>
       <div class="feedback-box" id="evalFeedback"></div>
-      <button type="button" class="next-btn" onclick="nextQuestion()">Siguiente trazado →</button>
+      <button type="button" class="next-btn" id="nextBtn" onclick="nextQuestion()">Siguiente trazado →</button>
     </section>
   </div>
 
@@ -1315,6 +1349,121 @@
       ]
     };
 
+    const BEST_LEADS = {
+      nsr: 'DII para onda P y regularidad; V1 como apoyo para la actividad auricular.',
+      sinus_brady: 'Tira larga de DII; confirmar P sinusal también en DI y aVR.',
+      sinus_tachy: 'Tira larga de DII; DI y aVR ayudan a confirmar el origen sinusal.',
+      sinus_arrhythmia: 'Tira larga de DII para comparar los intervalos R-R y la relación P-QRS.',
+      sinus_pause: 'Tira larga de DII o monitor continuo para documentar la pausa y el ritmo de escape.',
+      svt: 'DII para regularidad y ondas P retrógradas; V1 para actividad auricular oculta.',
+      afib: 'DII para irregularidad R-R; V1 puede mostrar mejor las ondas fibrilatorias.',
+      flutter: 'DII, DIII y aVF para ondas F negativas en sierra; V1 para actividad auricular positiva.',
+      avb1: 'Tira larga de DII para medir PR y confirmar conducción P-QRS 1:1.',
+      avb2_m1: 'Tira larga de DII para observar el alargamiento progresivo del PR.',
+      avb2_m2: 'Tira larga de DII para comparar PR conducidos y localizar ondas P bloqueadas.',
+      avb3: 'Tira larga de DII para demostrar disociación AV; V1 puede facilitar la identificación de P.',
+      rbbb: 'V1-V2 para rSR′/R′ terminal; DI, aVL, V5-V6 para la S terminal ancha.',
+      lbbb: 'DI, aVL, V5-V6 para R ancha y mellada; V1-V3 para QS o rS profundo.',
+      pvc: 'DII en tira larga para prematuridad y pausa; V1 y V6 para orientar la morfología ventricular.',
+      bigeminy: 'Tira larga de DII para reconocer la alternancia 1:1.',
+      trigeminy: 'Tira larga de DII para reconocer la secuencia de dos latidos sinusales y una EV.',
+      triplet_vent: 'DII en tira larga; V1 y V6 ayudan a valorar la morfología de los complejos anchos.',
+      triplet_sv: 'DII en tira larga para identificar P prematuras y QRS estrechos consecutivos.',
+      vtach: 'ECG de 12 derivaciones; DII para disociación AV y V1/V6 para la morfología del QRS ancho.',
+      vfib: 'Cualquier derivación de monitor con buena señal, habitualmente DII; confirmar en otra derivación para excluir artefacto.',
+      escape_junctional: 'DII para P invertida o retrógrada y relación con el QRS; V1 como apoyo.',
+      escape_ventricular: 'DII para frecuencia y regularidad; V1 y V6 para morfología del QRS ancho.',
+      stemi_inferior: 'DII, DIII y aVF; buscar cambios recíprocos en DI y aVL y valorar V3R-V4R.',
+      stemi_anterior: 'V1-V4; valorar extensión lateral en DI, aVL, V5 y V6.',
+      nstemi_incomplete: 'Derivaciones contiguas del territorio afectado; con frecuencia DI, aVL y V4-V6.',
+      ischemia: 'Derivaciones contiguas del territorio sintomático; V4-V6, DI y aVL son útiles para cambios laterales.',
+      old_mi: 'Según territorio: DII-DIII-aVF en inferior, V1-V4 en anterior y DI-aVL-V5-V6 en lateral.',
+      lvh: 'V1 para la S profunda; V5-V6, DI y aVL para R alta y patrón de sobrecarga.',
+      rvh: 'V1-V2 para R dominante; DIII y aVF ayudan a valorar el eje derecho.',
+      hyperkalemia: 'DII para P/PR y ritmo; V2-V4 suelen mostrar con claridad las ondas T picudas.',
+      hypokalemia: 'DII y V2-V4 para descenso de ST, aplanamiento de T y onda U prominente.',
+      long_qt_drug: 'DII o V5-V6, eligiendo la derivación donde el final de la onda T sea más nítido.',
+      pace_capture: 'DII para relación espiga-complejo; V1 y V6 para morfología del QRS estimulado.',
+      pace_loss_capture: 'DII en tira larga para espigas sin respuesta; confirmar simultáneamente en V1 o V6.',
+      dextrocardia: 'DI y aVR en el plano frontal; V1-V6 para comprobar la progresión precordial invertida.',
+      brugada1: 'V1-V2; repetir también en 2.º y 3.º espacios intercostales cuando esté indicado.',
+      err_ra_la: 'DI y aVR; comparar con las precordiales V1-V6, que conservan progresión normal.',
+      err_ra_ll: 'DII es la derivación clave; revisar también aVR y aVF.',
+      err_la_ll: 'DIII es la derivación clave; comparar DI, DII, aVL y aVF.',
+      err_prec_high: 'V1-V2 y comparación con el registro repetido en el 4.º espacio intercostal.',
+      err_prec_swap: 'Secuencia completa V1-V6 para detectar una progresión de R no fisiológica.'
+    };
+
+    const PT_GROUPS = {
+      sinus: 'Alterações sinusais e supraventriculares',
+      blocks: 'Bloqueios AV e bloqueios de ramo',
+      ectopy_vent: 'Extrassístoles e arritmias ventriculares',
+      escape_rhythms: 'Ritmos de escape',
+      ischemia_infarct: 'Isquemia, infarto e sequela de IAM',
+      hypertrophy: 'Hipertrofias ventriculares',
+      electrolytes_pace: 'Eletrólitos, fármacos e marcapasso',
+      special_errors: 'Dextrocardia, Brugada e erros de colocação'
+    };
+
+    const PT_CONTENT = {
+      nsr: { name:'Ritmo Sinusal Normal', desc:'Impulso originado no nó sinusal, com condução AV e intraventricular normal.', criteria:['<strong>FC 60–100 bpm:</strong> intervalos R-R regulares.','<strong>Onda P sinusal:</strong> positiva em DII e antes de cada QRS.','<strong>Intervalos:</strong> PR de 0,12–0,20 s e QRS &lt; 0,12 s.'], leads:'DII para onda P e regularidade; V1 como apoio para a atividade atrial.' },
+      sinus_brady: { name:'Bradicardia Sinusal', desc:'Descarga sinusal abaixo de 60 bpm, preservando a morfologia da onda P e a condução normal.', criteria:['<strong>FC &lt; 60 bpm:</strong> ritmo geralmente regular.','<strong>Origem sinusal:</strong> P positiva em DII e negativa em aVR.','<strong>Condução:</strong> PR constante e QRS habitualmente estreito.'], leads:'Tira longa de DII; confirmar a onda P também em DI e aVR.' },
+      sinus_tachy: { name:'Taquicardia Sinusal', desc:'Aumento da frequência de descarga do nó sinusal acima de 100 bpm.', criteria:['<strong>FC &gt; 100 bpm:</strong> relação P-QRS 1:1.','<strong>Início e término:</strong> geralmente graduais.','<strong>Onda P:</strong> mantém morfologia sinusal, podendo aproximar-se da T anterior.'], leads:'Tira longa de DII; DI e aVR ajudam a confirmar a origem sinusal.' },
+      sinus_arrhythmia: { name:'Arritmia Sinusal', desc:'Variação cíclica dos intervalos R-R com ondas P sinusais normais.', criteria:['<strong>R-R:</strong> variação gradual e cíclica, não caótica.','<strong>Onda P:</strong> mesma morfologia antes de cada QRS.','<strong>Diferencial:</strong> a presença de P sinusal diferencia de fibrilação atrial.'], leads:'Tira longa de DII para comparar R-R e a relação P-QRS.' },
+      sinus_pause: { name:'Pausa / Parada Sinusal', desc:'Falha transitória na formação do impulso sinusal, produzindo uma pausa sem P nem QRS.', criteria:['<strong>Durante a pausa:</strong> ausência de P, QRS e T do ciclo esperado.','<strong>Reinício:</strong> pode reaparecer ritmo sinusal ou batimento de escape.','<strong>Diferencial:</strong> no bloqueio AV existem ondas P não conduzidas.'], leads:'Tira longa de DII ou monitorização contínua.' },
+      svt: { name:'Taquicardia Supraventricular (TSV)', desc:'Taquicardia regular geralmente de QRS estreito, originada acima da bifurcação do feixe de His.', criteria:['<strong>FC:</strong> habitualmente 150–220 bpm, com R-R regular.','<strong>QRS:</strong> estreito, salvo aberrância.','<strong>Onda P:</strong> oculta no QRS/T ou retrógrada.'], leads:'DII para regularidade; V1 para atividade atrial oculta.' },
+      afib: { name:'Fibrilação Atrial (FA)', desc:'Ativação atrial caótica com resposta ventricular irregularmente irregular.', criteria:['<strong>Ondas P:</strong> ausentes, com linha de base fibrilatória.','<strong>R-R:</strong> irregularmente irregular.','<strong>QRS:</strong> geralmente estreito, salvo aberrância ou bloqueio associado.'], leads:'DII para irregularidade; V1 pode mostrar melhor as ondas fibrilatórias.' },
+      flutter: { name:'Flutter Atrial 3:1', desc:'Macrorreentrada atrial com ondas F regulares em dentes de serra.', criteria:['<strong>Ondas F:</strong> atividade atrial organizada próxima de 300 bpm.','<strong>Condução:</strong> três ondas F para cada QRS neste exemplo.','<strong>Diferencial:</strong> atividade atrial regular, ao contrário da FA.'], leads:'DII, DIII e aVF; V1 também evidencia a atividade atrial.' },
+      avb1: { name:'Bloqueio AV de 1.º Grau', desc:'Atraso da condução AV com intervalo PR prolongado e condução 1:1.', criteria:['<strong>PR &gt; 0,20 s:</strong> prolongado e constante.','<strong>Condução:</strong> toda onda P é seguida por QRS.','<strong>QRS:</strong> pode ser estreito ou largo conforme doença associada.'], leads:'Tira longa de DII para medir o PR.' },
+      avb2_m1: { name:'Bloqueio AV de 2.º Grau Mobitz I', desc:'Alongamento progressivo do PR até que uma onda P não seja conduzida.', criteria:['<strong>Wenckebach:</strong> PR aumenta progressivamente.','<strong>Falha:</strong> uma P aparece sem QRS subsequente.','<strong>Pausa:</strong> geralmente menor que dois ciclos sinusais.'], leads:'Tira longa de DII.' },
+      avb2_m2: { name:'Bloqueio AV de 2.º Grau Mobitz II', desc:'Bloqueio súbito de ondas P sem prolongamento progressivo prévio do PR.', criteria:['<strong>PR:</strong> constante nos batimentos conduzidos.','<strong>Falha:</strong> P bloqueada inesperadamente.','<strong>Pista:</strong> QRS largo sugere doença infranodal.'], leads:'Tira longa de DII.' },
+      avb3: { name:'Bloqueio AV de 3.º Grau (Completo)', desc:'Dissociação AV completa, com átrios e ventrículos ativados independentemente.', criteria:['<strong>Dissociação AV:</strong> não existe relação fixa entre P e QRS.','<strong>Frequências:</strong> a frequência atrial é maior que a ventricular.','<strong>Escape:</strong> QRS estreito sugere origem juncional; largo, ventricular.'], leads:'DII para dissociação AV; V1 pode facilitar a identificação das ondas P.' },
+      rbbb: { name:'Bloqueio Completo do Ramo Direito (BRD)', desc:'Atraso da ativação do ventrículo direito com QRS alargado.', criteria:['<strong>QRS ≥ 0,12 s:</strong> no bloqueio completo.','<strong>V1–V2:</strong> padrão rSR′, rsR′ ou R terminal.','<strong>Laterais:</strong> S terminal larga em DI, aVL, V5–V6.'], leads:'V1–V2 e DI, aVL, V5–V6.' },
+      lbbb: { name:'Bloqueio Completo do Ramo Esquerdo (BRE)', desc:'Atraso da ativação ventricular esquerda, modificando o QRS desde o início.', criteria:['<strong>QRS ≥ 0,12 s:</strong> largo e empastado.','<strong>DI/aVL/V5–V6:</strong> R larga ou entalhada.','<strong>V1–V3:</strong> QS ou rS profundo, com ST-T discordante.'], leads:'DI, aVL, V5–V6 e V1–V3.' },
+      pvc: { name:'Extrassístole Ventricular Isolada (EV)', desc:'Batimento prematuro de origem ventricular, sem onda P causal e com QRS largo.', criteria:['<strong>Prematuridade:</strong> complexo surge antes do esperado.','<strong>QRS:</strong> largo e diferente do ritmo basal.','<strong>Após a EV:</strong> geralmente ocorre pausa compensatória.'], leads:'DII em tira longa; V1 e V6 para a morfologia ventricular.' },
+      bigeminy: { name:'Bigeminismo Ventricular', desc:'Alternância repetitiva de um batimento sinusal seguido por uma extrassístole ventricular.', criteria:['<strong>Padrão 1:1:</strong> sinusal + EV.','<strong>Acoplamento:</strong> intervalo semelhante entre batimento e EV.','<strong>EV:</strong> QRS largo, sem P causal.'], leads:'Tira longa de DII.' },
+      trigeminy: { name:'Trigeminismo Ventricular', desc:'Dois batimentos sinusais seguidos por uma extrassístole ventricular, repetidamente.', criteria:['<strong>Padrão:</strong> dois sinusais + uma EV.','<strong>Periodicidade:</strong> ectopia a cada terceiro complexo.','<strong>Após a EV:</strong> pausa compensatória frequente.'], leads:'Tira longa de DII.' },
+      triplet_vent: { name:'Triplete Ventricular', desc:'Três complexos ventriculares prematuros e consecutivos.', criteria:['<strong>Três EV seguidas:</strong> QRS largos sem P causal.','<strong>Frequência:</strong> pode constituir TV não sustentada breve.','<strong>Retorno:</strong> cessa espontaneamente e volta ao ritmo basal.'], leads:'DII; V1 e V6 para a morfologia dos QRS largos.' },
+      triplet_sv: { name:'Triplete Supraventricular', desc:'Três batimentos supraventriculares prematuros e consecutivos, geralmente de QRS estreito.', criteria:['<strong>Prematuridade:</strong> três batimentos antecipados.','<strong>QRS:</strong> estreito, salvo aberrância.','<strong>Onda P:</strong> precoce, diferente ou oculta na T precedente.'], leads:'Tira longa de DII.' },
+      vtach: { name:'Taquicardia Ventricular Monomórfica', desc:'Taquicardia regular de QRS largo, originada nos ventrículos.', criteria:['<strong>QRS:</strong> largo e uniforme.','<strong>Pistas:</strong> dissociação AV, captura ou fusão quando presentes.','<strong>Segurança:</strong> taquicardia de QRS largo deve ser considerada TV até prova em contrário.'], leads:'ECG de 12 derivações; DII, V1 e V6.' },
+      vfib: { name:'Fibrilação Ventricular (FV)', desc:'Atividade ventricular caótica, sem débito cardíaco efetivo.', criteria:['<strong>Traçado:</strong> completamente irregular e sem QRS identificáveis.','<strong>Amplitude:</strong> pode ser grossa ou fina.','<strong>Confirmação:</strong> excluir artefato e cabo desconectado.'], leads:'Qualquer derivação com bom sinal, habitualmente DII; confirmar em outra derivação.' },
+      escape_junctional: { name:'Ritmo de Escape Juncional', desc:'Ritmo de proteção originado na junção AV quando o nó sinusal falha ou fica lento.', criteria:['<strong>FC:</strong> geralmente 40–60 bpm.','<strong>Onda P:</strong> ausente, invertida ou retrógrada.','<strong>QRS:</strong> habitualmente estreito.'], leads:'DII e V1.' },
+      escape_ventricular: { name:'Ritmo de Escape Ventricular', desc:'Ritmo lento de proteção originado nos ventrículos ou na rede de Purkinje.', criteria:['<strong>FC:</strong> geralmente 20–40 bpm.','<strong>QRS:</strong> largo e de morfologia anormal.','<strong>Onda P:</strong> ausente ou dissociada.'], leads:'DII para frequência; V1 e V6 para morfologia.' },
+      stemi_inferior: { name:'IAM com Elevação do ST Inferior', desc:'Padrão de lesão miocárdica aguda no território inferior.', criteria:['<strong>ST elevado:</strong> em derivações inferiores contíguas.','<strong>Reciprocidade:</strong> pode haver ST descendido em DI/aVL.','<strong>Extensão:</strong> avaliar derivações direitas e posteriores quando indicado.'], leads:'DII, DIII e aVF; DI/aVL e V3R–V4R como complementares.' },
+      stemi_anterior: { name:'IAM com Elevação do ST Anterior', desc:'Padrão de lesão miocárdica aguda no território septal/anterior.', criteria:['<strong>ST elevado:</strong> em derivações precordiais contíguas.','<strong>Evolução:</strong> perda de R, ondas Q e inversão de T podem surgir.','<strong>Extensão:</strong> avaliar derivações laterais.'], leads:'V1–V4; DI, aVL, V5–V6 para extensão lateral.' },
+      nstemi_incomplete: { name:'Infarto sem Elevação Persistente do ST (IAMSSST)', desc:'Lesão miocárdica sem padrão persistente de elevação do ST.', criteria:['<strong>ST-T:</strong> infradesnivelamento ou T invertida dinâmica.','<strong>Território:</strong> alterações em derivações contíguas.','<strong>Diagnóstico:</strong> requer correlação clínica e biomarcadores.'], leads:'Derivações contíguas do território; frequentemente DI, aVL e V4–V6.' },
+      ischemia: { name:'Isquemia Miocárdica', desc:'Alterações de repolarização compatíveis com redução do fluxo miocárdico no contexto adequado.', criteria:['<strong>ST:</strong> descenso novo ou dinâmico.','<strong>Onda T:</strong> inversão simétrica em derivações contíguas.','<strong>Comparação:</strong> avaliar ECG prévio e registros seriados.'], leads:'Derivações do território afetado; V4–V6, DI e aVL para alterações laterais.' },
+      old_mi: { name:'Sequela de Infarto Prévio', desc:'Sinais eletrocardiográficos compatíveis com necrose miocárdica antiga.', criteria:['<strong>Ondas Q:</strong> patológicas em derivações anatômicas contíguas.','<strong>Progressão de R:</strong> pode estar reduzida conforme o território.','<strong>Limitação:</strong> correlacionar com história e imagem cardíaca.'], leads:'DII-DIII-aVF no inferior, V1–V4 no anterior e DI-aVL-V5–V6 no lateral.' },
+      lvh: { name:'Hipertrofia Ventricular Esquerda (HVE)', desc:'Aumento da massa ventricular esquerda com critérios de voltagem e possível sobrecarga de repolarização.', criteria:['<strong>Sokolow-Lyon:</strong> S(V1) + R(V5 ou V6) ≥ 35 mm.','<strong>Laterais:</strong> R alta, ST descendido e T negativa assimétrica.','<strong>Limitação:</strong> correlacionar com idade, biotipo e imagem.'], leads:'V1, V5–V6, DI e aVL.' },
+      rvh: { name:'Hipertrofia Ventricular Direita (HVD)', desc:'Sobrecarga de pressão ou volume do ventrículo direito.', criteria:['<strong>V1:</strong> R dominante ou relação R/S &gt; 1.','<strong>Eixo:</strong> desvio para a direita pode apoiar o diagnóstico.','<strong>ST-T:</strong> padrão de sobrecarga em V1–V3.'], leads:'V1–V2; DIII e aVF para avaliar o eixo direito.' },
+      hyperkalemia: { name:'Hipercalemia', desc:'Elevação do potássio sérico com alterações progressivas da excitabilidade e da condução.', criteria:['<strong>Inicial:</strong> ondas T altas, estreitas e apiculadas.','<strong>Progressão:</strong> P reduz, PR prolonga e QRS alarga.','<strong>Grave:</strong> padrão sinusoidal, FV ou assistolia.'], leads:'DII para P/PR e ritmo; V2–V4 para ondas T apiculadas.' },
+      hypokalemia: { name:'Hipocalemia', desc:'Redução do potássio sérico com alterações de repolarização e maior risco arrítmico.', criteria:['<strong>ST-T:</strong> ST descendido e T achatada ou invertida.','<strong>Onda U:</strong> proeminente, podendo fundir-se com T.','<strong>Condução:</strong> PR pode aumentar e, em casos avançados, o QRS alarga.'], leads:'DII e V2–V4.' },
+      long_qt_drug: { name:'QT Longo por Fármacos', desc:'Prolongamento do intervalo QT/QTc relacionado a medicamentos.', criteria:['<strong>Medida:</strong> do início do QRS ao final da T.','<strong>Correção:</strong> avaliar QTc conforme a frequência cardíaca.','<strong>Risco:</strong> favorece torsades de pointes, sobretudo com bradicardia ou distúrbios eletrolíticos.'], leads:'DII ou V5–V6, escolhendo a T com final mais nítido.' },
+      pace_capture: { name:'Marcapasso com Captura Efetiva', desc:'Estimulação eficaz: cada espícula é seguida pela despolarização da câmara estimulada.', criteria:['<strong>Captura:</strong> espícula seguida imediatamente por P ou QRS.','<strong>Estimulação ventricular:</strong> QRS geralmente largo.','<strong>Sensibilidade:</strong> o dispositivo deve respeitar a atividade espontânea.'], leads:'DII para relação espícula-complexo; V1 e V6 para morfologia.' },
+      pace_loss_capture: { name:'Falha de Captura do Marcapasso', desc:'A espícula do marcapasso não provoca despolarização miocárdica em um ou mais estímulos.', criteria:['<strong>Achado:</strong> espícula sem P ou QRS subsequente.','<strong>Intermitência:</strong> pode alternar captura e falha.','<strong>Diferencial:</strong> na falha de saída falta a espícula esperada.'], leads:'DII em tira longa; confirmar em V1 ou V6.' },
+      dextrocardia: { name:'Dextrocardia Verdadeira', desc:'Coração localizado à direita, com alterações frontais e progressão precordial invertida.', criteria:['<strong>DI:</strong> P, QRS e T predominantemente negativos.','<strong>aVR:</strong> predominantemente positivo.','<strong>Precordiais:</strong> progressão de R invertida ou ausente.'], leads:'DI, aVR e sequência V1–V6.' },
+      brugada1: { name:'Padrão de Brugada Tipo 1', desc:'Elevação do ST em cúpula descendente, seguida de T negativa nas precordiais direitas.', criteria:['<strong>V1–V2:</strong> elevação do ST tipo coved.','<strong>Onda T:</strong> negativa após o ST.','<strong>Diferencial:</strong> excluir colocação incorreta e fenocópias.'], leads:'V1–V2; considerar registro no 2.º e 3.º espaços intercostais.' },
+      err_ra_la: { name:'Erro: Inversão dos Braços RA–LA', desc:'Troca dos eletrodos dos braços, invertendo DI sem alterar a progressão precordial.', criteria:['<strong>DI:</strong> P, QRS e T negativos.','<strong>aVR:</strong> inesperadamente positivo.','<strong>Precordiais:</strong> progressão normal, diferenciando de dextrocardia.'], leads:'DI, aVR e comparação com V1–V6.' },
+      err_ra_ll: { name:'Erro: Inversão RA–LL', desc:'Troca entre braço direito e perna esquerda, invertendo principalmente DII.', criteria:['<strong>DII:</strong> P, QRS e T negativos.','<strong>Trocas:</strong> DI e DIII mudam de identidade.','<strong>Verificação:</strong> revisar os cabos dos membros.'], leads:'DII, aVR e aVF.' },
+      err_la_ll: { name:'Erro: Inversão LA–LL', desc:'Troca entre braço esquerdo e perna esquerda, invertendo principalmente DIII.', criteria:['<strong>DIII:</strong> P e QRS invertidos.','<strong>Trocas:</strong> DI/DII e aVL/aVF mudam de identidade.','<strong>Verificação:</strong> revisar os cabos dos membros.'], leads:'DIII, DI, DII, aVL e aVF.' },
+      err_prec_high: { name:'Erro: V1–V2 Colocados Altos', desc:'V1 e V2 posicionados acima do 4.º espaço intercostal, produzindo alterações falsas.', criteria:['<strong>V1–V2:</strong> P negativa, rSr′ ou T negativa podem aparecer.','<strong>Progressão:</strong> transição precordial pode ficar anormal.','<strong>Confirmação:</strong> repetir no 4.º espaço intercostal.'], leads:'V1–V2 e comparação após reposicionamento.' },
+      err_prec_swap: { name:'Erro: Troca dos Cabos V1–V4', desc:'Intercâmbio de cabos precordiais, alterando a progressão fisiológica da onda R.', criteria:['<strong>Progressão de R:</strong> aumento e queda bruscos.','<strong>Coerência:</strong> mudanças que não seguem território anatômico.','<strong>Confirmação:</strong> revisar cabos e repetir o ECG.'], leads:'Sequência completa V1–V6.' }
+    };
+
+    const UI_TEXT = {
+      es: { learn:'Modo Aprendizaje', eval:'Modo Evaluación', group:'Grupo temático', rhythm:'Trazado a visualizar', lead:'Derivación / Vista', all:`Todos los trazados (${TRACES.length})`, question:'¿Qué trazado, alteración o error técnico muestra el monitor?', score:'Aciertos', next:'Siguiente trazado →', pause:'Pausar', resume:'Reanudar', hidden:'Trazado oculto — Identifica el caso', correct:'¡Correcto!', incorrect:'Incorrecto.', corresponds:'Corresponde a', is:'Es', install:'Instalar Sinus Monitor', ios:'iPhone/iPad: abrir en Safari → Compartir → Añadir a pantalla de inicio.', android:'Android: toca “Instalar Sinus Monitor”. Si el botón no aparece, usa el menú de Chrome → Instalar aplicación.', viewTag:'VISTA: 12 DERIVACIONES', derivation:'DERIVACIÓN' },
+      pt: { learn:'Modo Aprendizagem', eval:'Modo Avaliação', group:'Grupo temático', rhythm:'Traçado a visualizar', lead:'Derivação / Visualização', all:`Todos os traçados (${TRACES.length})`, question:'Qual traçado, alteração ou erro técnico aparece no monitor?', score:'Acertos', next:'Próximo traçado →', pause:'Pausar', resume:'Continuar', hidden:'Traçado oculto — Identifique o caso', correct:'Correto!', incorrect:'Incorreto.', corresponds:'Corresponde a', is:'É', install:'Instalar Sinus Monitor', ios:'iPhone/iPad: abra no Safari → Compartilhar → Adicionar à Tela de Início.', android:'Android: toque em “Instalar Sinus Monitor”. Se o botão não aparecer, use o menu do Chrome → Instalar aplicativo.', viewTag:'VISUALIZAÇÃO: 12 DERIVAÇÕES', derivation:'DERIVAÇÃO' }
+    };
+    const GROUP_OPTION_TEXT = {
+      es: { sinus:'1. Alteraciones sinusales y supraventriculares', blocks:'2. Bloqueos AV y bloqueos de rama', ectopy_vent:'3. Extrasístoles y arritmias ventriculares', escape_rhythms:'4. Ritmos suplentes / de escape', ischemia_infarct:'5. Isquemia, infarto y secuela', hypertrophy:'6. Hipertrofias ventriculares', electrolytes_pace:'7. Electrolitos, fármacos y marcapasos', special_errors:'8. Dextrocardia, Brugada y errores de colocación' },
+      pt: { sinus:'1. Alterações sinusais e supraventriculares', blocks:'2. Bloqueios AV e bloqueios de ramo', ectopy_vent:'3. Extrassístoles e arritmias ventriculares', escape_rhythms:'4. Ritmos de escape', ischemia_infarct:'5. Isquemia, infarto e sequela', hypertrophy:'6. Hipertrofias ventriculares', electrolytes_pace:'7. Eletrólitos, fármacos e marcapasso', special_errors:'8. Dextrocardia, Brugada e erros de colocação' }
+    };
+    const LEAD_OPTION_TEXT = {
+      es: { ALL12:'Vista de 12 derivaciones', DI:'DI (Brazo der. – Brazo izq.)', DII:'DII (Cara inferior)', DIII:'DIII (Cara inferior)', aVR:'aVR (Brazo derecho)', aVL:'aVL (Lateral alta)', aVF:'aVF (Cara inferior)', V1:'V1 (Precordial derecha)', V2:'V2 (Precordial derecha/septal)', V3:'V3 (Precordial anterior)', V4:'V4 (Precordial anterior)', V5:'V5 (Precordial lateral)', V6:'V6 (Precordial lateral)' },
+      pt: { ALL12:'Visualização de 12 derivações', DI:'DI (Braço dir. – Braço esq.)', DII:'DII (Parede inferior)', DIII:'DIII (Parede inferior)', aVR:'aVR (Braço direito)', aVL:'aVL (Lateral alta)', aVF:'aVF (Parede inferior)', V1:'V1 (Precordial direita)', V2:'V2 (Precordial direita/septal)', V3:'V3 (Precordial anterior)', V4:'V4 (Precordial anterior)', V5:'V5 (Precordial lateral)', V6:'V6 (Precordial lateral)' }
+    };
+
+    let currentLanguage = localStorage.getItem('sinus-monitor-language') === 'pt' ? 'pt' : 'es';
     let mode = 'learn';
     let currentTrace = TRACES[0];
     let selectedLead = 'ALL12';
@@ -1339,7 +1488,9 @@
 
     function resizeCanvas() {
       const rect = canvas.parentElement.getBoundingClientRect();
-      const dpr = window.devicePixelRatio || 1;
+      // Mínimo 2x: evita el efecto de doble línea en los segmentos rápidos
+      // del QRS, especialmente en monitores de escritorio con DPR = 1.
+      const dpr = Math.max(window.devicePixelRatio || 1, 2);
       canvas.width = rect.width * dpr;
       canvas.height = rect.height * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1352,6 +1503,47 @@
       return group === 'all' ? TRACES : TRACES.filter(t => t.group === group);
     }
 
+    function localizedTrace(trace) {
+      if (currentLanguage === 'pt' && PT_CONTENT[trace.id]) {
+        return { ...PT_CONTENT[trace.id], groupLabel: PT_GROUPS[trace.group] };
+      }
+      return { name: trace.name, desc: trace.desc, criteria: [...trace.criteria, ...(EXTRA_CRITERIA[trace.id] || [])], leads: BEST_LEADS[trace.id] || trace.lead, groupLabel: trace.groupLabel };
+    }
+
+    function setLanguage(language) {
+      currentLanguage = language === 'pt' ? 'pt' : 'es';
+      localStorage.setItem('sinus-monitor-language', currentLanguage);
+      document.documentElement.lang = currentLanguage === 'pt' ? 'pt-BR' : 'es';
+      const ui = UI_TEXT[currentLanguage];
+
+      document.getElementById('btnES').classList.toggle('active', currentLanguage === 'es');
+      document.getElementById('btnPT').classList.toggle('active', currentLanguage === 'pt');
+      document.getElementById('btnLearn').textContent = ui.learn;
+      document.getElementById('btnEval').textContent = ui.eval;
+      document.getElementById('groupLabelText').textContent = ui.group;
+      document.getElementById('rhythmLabelText').textContent = ui.rhythm;
+      document.getElementById('leadLabelText').textContent = ui.lead;
+      document.getElementById('evalQuestion').textContent = ui.question;
+      document.getElementById('nextBtn').textContent = ui.next;
+      document.getElementById('installBtn').textContent = ui.install;
+      document.getElementById('scorePill').textContent = `${ui.score}: ${scoreCorrect} / ${scoreTotal}`;
+      document.getElementById('pauseBtn').textContent = paused ? ui.resume : ui.pause;
+
+      document.querySelectorAll('#groupSelect option').forEach(option => {
+        option.textContent = option.value === 'all' ? ui.all : GROUP_OPTION_TEXT[currentLanguage][option.value];
+      });
+      document.querySelectorAll('#leadSelect option').forEach(option => {
+        option.textContent = LEAD_OPTION_TEXT[currentLanguage][option.value];
+      });
+      if (typeof isStandalone !== 'undefined' && !isStandalone) {
+        document.getElementById('installHelp').textContent = isIOS ? ui.ios : ui.android;
+      }
+
+      populateRhythmSelect();
+      updateLeadLabel();
+      if (mode === 'learn') applyTrace(currentTrace); else nextQuestion();
+    }
+
     function populateRhythmSelect() {
       const list = getFilteredTraces();
       const sel = document.getElementById('rhythmSelect');
@@ -1359,7 +1551,7 @@
       list.forEach(t => {
         const opt = document.createElement('option');
         opt.value = t.id;
-        opt.textContent = t.name;
+        opt.textContent = localizedTrace(t).name;
         sel.appendChild(opt);
       });
       if (!list.some(t => t.id === currentTrace.id)) {
@@ -1369,7 +1561,8 @@
     }
 
     function updateLeadLabel() {
-      const viewText = selectedLead === 'ALL12' ? 'VISTA: 12 DERIVACIONES' : `DERIVACIÓN: ${selectedLead}`;
+      const ui = UI_TEXT[currentLanguage];
+      const viewText = selectedLead === 'ALL12' ? ui.viewTag : `${ui.derivation}: ${selectedLead}`;
       const speedText = speedMultiplier === 1 ? '25 mm/s' : '50 mm/s';
       document.getElementById('leadLabel').textContent = `${viewText} • ${speedText}`;
     }
@@ -1425,20 +1618,23 @@
       document.getElementById('valRr').textContent = trace.rr === 0 ? '--' : trace.rr;
 
       if (mode === 'learn') {
-        document.getElementById('monitorBanner').textContent = trace.name;
-        document.getElementById('eduTitle').textContent = trace.name;
-        document.getElementById('eduCategory').textContent = trace.groupLabel;
-        document.getElementById('eduDesc').textContent = trace.desc;
-        const expandedCriteria = [...trace.criteria, ...(EXTRA_CRITERIA[trace.id] || [])];
+        const content = localizedTrace(trace);
+        document.getElementById('monitorBanner').textContent = content.name;
+        document.getElementById('eduTitle').textContent = content.name;
+        document.getElementById('eduCategory').textContent = content.groupLabel;
+        document.getElementById('eduDesc').textContent = content.desc;
+        const leadTitle = currentLanguage === 'pt' ? 'Derivações mais úteis' : 'Derivaciones más útiles';
+        const expandedCriteria = [...content.criteria, `<strong>${leadTitle}:</strong> ${content.leads}`];
         document.getElementById('eduCriteria').innerHTML = expandedCriteria.map(c => `<li>${c}</li>`).join('');
       } else {
-        document.getElementById('monitorBanner').textContent = 'Trazado oculto — Identifica el caso';
+        document.getElementById('monitorBanner').textContent = UI_TEXT[currentLanguage].hidden;
       }
     }
 
     function togglePause() {
       paused = !paused;
-      document.getElementById('pauseBtn').textContent = paused ? 'Reanudar' : 'Pausar';
+      const ui = UI_TEXT[currentLanguage];
+      document.getElementById('pauseBtn').textContent = paused ? ui.resume : ui.pause;
     }
 
     function toggleSpeed() {
@@ -1468,7 +1664,8 @@
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'opt-btn';
-        btn.textContent = opt.name;
+        btn.textContent = localizedTrace(opt).name;
+        btn.dataset.traceId = opt.id;
         btn.onclick = () => checkAnswer(opt, btn);
         grid.appendChild(btn);
       });
@@ -1483,28 +1680,30 @@
 
       document.querySelectorAll('.opt-btn').forEach(b => {
         b.disabled = true;
-        if (b.textContent === evalTarget.name) b.classList.add('correct');
+        if (b.dataset.traceId === evalTarget.id) b.classList.add('correct');
       });
 
       const fb = document.getElementById('evalFeedback');
       fb.style.display = 'block';
 
+      const ui = UI_TEXT[currentLanguage];
+      const targetContent = localizedTrace(evalTarget);
       if (selected.id === evalTarget.id) {
         scoreCorrect++;
         fb.style.background = 'var(--ok-bg)';
         fb.style.border = '1.5px solid var(--ok-border)';
         fb.style.color = 'var(--ok-text)';
-        fb.innerHTML = `<strong>¡Correcto!</strong> Es <strong>${evalTarget.name}</strong>. ${evalTarget.desc}`;
+        fb.innerHTML = `<strong>${ui.correct}</strong> ${ui.is} <strong>${targetContent.name}</strong>. ${targetContent.desc}`;
       } else {
         btnEl.classList.add('wrong');
         fb.style.background = 'var(--err-bg)';
         fb.style.border = '1.5px solid var(--err-border)';
         fb.style.color = 'var(--err-text)';
-        fb.innerHTML = `<strong>Incorrecto.</strong> Corresponde a <strong>${evalTarget.name}</strong>. ${evalTarget.desc}`;
+        fb.innerHTML = `<strong>${ui.incorrect}</strong> ${ui.corresponds} <strong>${targetContent.name}</strong>. ${targetContent.desc}`;
       }
 
-      document.getElementById('monitorBanner').textContent = evalTarget.name;
-      document.getElementById('scorePill').textContent = `Aciertos: ${scoreCorrect} / ${scoreTotal}`;
+      document.getElementById('monitorBanner').textContent = targetContent.name;
+      document.getElementById('scorePill').textContent = `${ui.score}: ${scoreCorrect} / ${scoreTotal}`;
     }
 
     function gauss(x, mu, sigma, amp) {
@@ -1897,9 +2096,12 @@
       ctx.strokeStyle = strokeColor;
       ctx.lineWidth = lineWidth;
       ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
       ctx.beginPath();
 
-      for (let x = 0; x <= width; x += 2) {
+      // Muestreo de medio píxel y desplazamiento continuo: el QRS se mueve
+      // como una sola línea, sin saltos ni apariencia de trazado superpuesto.
+      for (let x = 0; x <= width; x += 0.5) {
         const tSec = phase + x / pxPerSec;
         const val = sampleWaveform(currentTrace.type, tSec, leadName);
         const y = midY - val * ampScale;
@@ -1986,15 +2188,31 @@
     });
 
     if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js'));
+      let refreshingForUpdate = false;
+
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (refreshingForUpdate || sessionStorage.getItem('sinus-monitor-sw-v9')) return;
+        refreshingForUpdate = true;
+        sessionStorage.setItem('sinus-monitor-sw-v9', 'reloaded');
+        window.location.reload();
+      });
+
+      window.addEventListener('load', async () => {
+        try {
+          const registration = await navigator.serviceWorker.register(
+            './service-worker.js?v=9',
+            { updateViaCache: 'none' }
+          );
+          await registration.update();
+        } catch (error) {
+          console.warn('No se pudo actualizar el modo offline:', error);
+        }
+      });
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-      const allOption = document.querySelector('#groupSelect option[value="all"]');
-      if (allOption) allOption.textContent = `Todos los trazados (${TRACES.length})`;
       updateCanvasHeightClass();
-      populateRhythmSelect();
-      applyTrace(TRACES[0]);
+      setLanguage(currentLanguage);
       requestAnimationFrame(render);
 
       const svgEl = document.querySelector('.brand-icon svg');
