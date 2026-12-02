@@ -259,7 +259,7 @@
 
     .monitor-body {
       display: grid;
-      grid-template-columns: 1fr 160px;
+      grid-template-columns: minmax(0, 1fr) 220px;
       gap: 12px;
       align-items: stretch;
     }
@@ -289,24 +289,26 @@
 
     .vitals-panel {
       display: grid;
-      grid-template-columns: 1fr;
-      gap: 8px;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      align-content: start;
     }
 
     @media (max-width: 640px) {
-      .vitals-panel { grid-template-columns: repeat(4, 1fr); }
+      .vitals-panel { grid-template-columns: repeat(2, 1fr); }
     }
 
     .vital-box {
       background: rgba(255, 255, 255, 0.06);
       border-radius: 12px;
-      padding: 8px 10px;
-      border-left: 4px solid var(--trace-green);
+      padding: 7px 8px;
+      border-left: 3px solid var(--trace-green);
+      min-height: 58px;
     }
 
-    .vital-box.spo2 { border-left-color: var(--trace-cyan); }
-    .vital-box.nibp { border-left-color: var(--trace-orange); }
-    .vital-box.resp { border-left-color: #facc15; }
+    .vital-box.interval { border-left-color: var(--trace-cyan); }
+    .vital-box.wave { border-left-color: var(--trace-orange); }
+    .vital-box.axis { border-left-color: #facc15; grid-column: 1 / -1; }
 
     .vital-label {
       font-size: 0.68rem;
@@ -316,15 +318,17 @@
     }
 
     .vital-num {
-      font-size: 1.32rem;
+      font-size: 0.92rem;
       font-weight: 800;
       margin-top: 2px;
       color: var(--trace-green);
+      line-height: 1.15;
+      overflow-wrap: anywhere;
     }
 
-    .vital-box.spo2 .vital-num { color: var(--trace-cyan); }
-    .vital-box.nibp .vital-num { color: var(--trace-orange); font-size: 1.08rem; }
-    .vital-box.resp .vital-num { color: #facc15; font-size: 1.12rem; }
+    .vital-box.interval .vital-num { color: var(--trace-cyan); }
+    .vital-box.wave .vital-num { color: var(--trace-orange); }
+    .vital-box.axis .vital-num { color: #facc15; font-size: 0.9rem; }
 
     .edu-title {
       font-size: 1.05rem;
@@ -575,17 +579,49 @@
             <div class="vital-label">FC (lpm)</div>
             <div class="vital-num" id="valHr">72</div>
           </div>
-          <div class="vital-box spo2">
-            <div class="vital-label">SpO₂ (%)</div>
-            <div class="vital-num" id="valSpo2">98%</div>
+          <div class="vital-box wave">
+            <div class="vital-label" id="labelPDuration">Duración P</div>
+            <div class="vital-num" id="valPDuration">100 ms</div>
           </div>
-          <div class="vital-box nibp">
-            <div class="vital-label">PA (mmHg)</div>
-            <div class="vital-num" id="valBp">120/78</div>
+          <div class="vital-box interval">
+            <div class="vital-label" id="labelQrsDuration">Duración QRS</div>
+            <div class="vital-num" id="valQrsDuration">101 ms</div>
           </div>
-          <div class="vital-box resp">
-            <div class="vital-label">FR (rpm)</div>
-            <div class="vital-num" id="valRr">16</div>
+          <div class="vital-box interval">
+            <div class="vital-label" id="labelTDuration">Duración T</div>
+            <div class="vital-num" id="valTDuration">170 ms</div>
+          </div>
+          <div class="vital-box interval">
+            <div class="vital-label">PR</div>
+            <div class="vital-num" id="valPr">142 ms</div>
+          </div>
+          <div class="vital-box interval">
+            <div class="vital-label">QT</div>
+            <div class="vital-num" id="valQt">349 ms</div>
+          </div>
+          <div class="vital-box interval">
+            <div class="vital-label">QTc</div>
+            <div class="vital-num" id="valQtc">371 ms</div>
+          </div>
+          <div class="vital-box wave">
+            <div class="vital-label" id="labelPAxis">Eje P</div>
+            <div class="vital-num" id="valPAxis">+60°</div>
+          </div>
+          <div class="vital-box axis">
+            <div class="vital-label" id="labelQrsAxis">Eje QRS</div>
+            <div class="vital-num" id="valQrsAxis">+85°</div>
+          </div>
+          <div class="vital-box wave">
+            <div class="vital-label" id="labelTAxis">Eje T</div>
+            <div class="vital-num" id="valTAxis">+39°</div>
+          </div>
+          <div class="vital-box interval">
+            <div class="vital-label">RV5 / SV1</div>
+            <div class="vital-num" id="valRv5Sv1">1,97 / 0,29 mV</div>
+          </div>
+          <div class="vital-box axis">
+            <div class="vital-label">RV5 + SV1</div>
+            <div class="vital-num" id="valSokolow">2,26 mV — No cumple</div>
           </div>
         </div>
       </div>
@@ -1451,8 +1487,8 @@
     };
 
     const UI_TEXT = {
-      es: { learn:'Modo Aprendizaje', eval:'Modo Evaluación', group:'Grupo temático', rhythm:'Trazado a visualizar', lead:'Derivación / Vista', all:`Todos los trazados (${TRACES.length})`, question:'¿Qué trazado, alteración o error técnico muestra el monitor?', score:'Aciertos', next:'Siguiente trazado →', pause:'Pausar', resume:'Reanudar', hidden:'Trazado oculto — Identifica el caso', correct:'¡Correcto!', incorrect:'Incorrecto.', corresponds:'Corresponde a', is:'Es', install:'Instalar Sinus Monitor', ios:'iPhone/iPad: abrir en Safari → Compartir → Añadir a pantalla de inicio.', android:'Android: toca “Instalar Sinus Monitor”. Si el botón no aparece, usa el menú de Chrome → Instalar aplicación.', viewTag:'VISTA: 12 DERIVACIONES', derivation:'DERIVACIÓN' },
-      pt: { learn:'Modo Aprendizagem', eval:'Modo Avaliação', group:'Grupo temático', rhythm:'Traçado a visualizar', lead:'Derivação / Visualização', all:`Todos os traçados (${TRACES.length})`, question:'Qual traçado, alteração ou erro técnico aparece no monitor?', score:'Acertos', next:'Próximo traçado →', pause:'Pausar', resume:'Continuar', hidden:'Traçado oculto — Identifique o caso', correct:'Correto!', incorrect:'Incorreto.', corresponds:'Corresponde a', is:'É', install:'Instalar Sinus Monitor', ios:'iPhone/iPad: abra no Safari → Compartilhar → Adicionar à Tela de Início.', android:'Android: toque em “Instalar Sinus Monitor”. Se o botão não aparecer, use o menu do Chrome → Instalar aplicativo.', viewTag:'VISUALIZAÇÃO: 12 DERIVAÇÕES', derivation:'DERIVAÇÃO' }
+      es: { learn:'Modo Aprendizaje', eval:'Modo Evaluación', group:'Grupo temático', rhythm:'Trazado a visualizar', lead:'Derivación / Vista', all:`Todos los trazados (${TRACES.length})`, question:'¿Qué trazado, alteración o error técnico muestra el monitor?', score:'Aciertos', next:'Siguiente trazado →', pause:'Pausar', resume:'Reanudar', hidden:'Trazado oculto — Identifica el caso', correct:'¡Correcto!', incorrect:'Incorrecto.', corresponds:'Corresponde a', is:'Es', install:'Instalar Sinus Monitor', ios:'iPhone/iPad: abrir en Safari → Compartir → Añadir a pantalla de inicio.', android:'Android: toca “Instalar Sinus Monitor”. Si el botón no aparece, usa el menú de Chrome → Instalar aplicación.', viewTag:'VISTA: 12 DERIVACIONES', derivation:'DERIVACIÓN', pDuration:'Duración P', qrsDuration:'Duración QRS', tDuration:'Duración T', pAxis:'Eje P', qrsAxis:'Eje QRS', tAxis:'Eje T' },
+      pt: { learn:'Modo Aprendizagem', eval:'Modo Avaliação', group:'Grupo temático', rhythm:'Traçado a visualizar', lead:'Derivação / Visualização', all:`Todos os traçados (${TRACES.length})`, question:'Qual traçado, alteração ou erro técnico aparece no monitor?', score:'Acertos', next:'Próximo traçado →', pause:'Pausar', resume:'Continuar', hidden:'Traçado oculto — Identifique o caso', correct:'Correto!', incorrect:'Incorreto.', corresponds:'Corresponde a', is:'É', install:'Instalar Sinus Monitor', ios:'iPhone/iPad: abra no Safari → Compartilhar → Adicionar à Tela de Início.', android:'Android: toque em “Instalar Sinus Monitor”. Se o botão não aparecer, use o menu do Chrome → Instalar aplicativo.', viewTag:'VISUALIZAÇÃO: 12 DERIVAÇÕES', derivation:'DERIVAÇÃO', pDuration:'Duração P', qrsDuration:'Duração QRS', tDuration:'Duração T', pAxis:'Eixo P', qrsAxis:'Eixo QRS', tAxis:'Eixo T' }
     };
     const GROUP_OPTION_TEXT = {
       es: { sinus:'1. Alteraciones sinusales y supraventriculares', blocks:'2. Bloqueos AV y bloqueos de rama', ectopy_vent:'3. Extrasístoles y arritmias ventriculares', escape_rhythms:'4. Ritmos suplentes / de escape', ischemia_infarct:'5. Isquemia, infarto y secuela', hypertrophy:'6. Hipertrofias ventriculares', electrolytes_pace:'7. Electrolitos, fármacos y marcapasos', special_errors:'8. Dextrocardia, Brugada y errores de colocación' },
@@ -1528,6 +1564,12 @@
       document.getElementById('installBtn').textContent = ui.install;
       document.getElementById('scorePill').textContent = `${ui.score}: ${scoreCorrect} / ${scoreTotal}`;
       document.getElementById('pauseBtn').textContent = paused ? ui.resume : ui.pause;
+      document.getElementById('labelPDuration').textContent = ui.pDuration;
+      document.getElementById('labelQrsDuration').textContent = ui.qrsDuration;
+      document.getElementById('labelTDuration').textContent = ui.tDuration;
+      document.getElementById('labelPAxis').textContent = ui.pAxis;
+      document.getElementById('labelQrsAxis').textContent = ui.qrsAxis;
+      document.getElementById('labelTAxis').textContent = ui.tAxis;
 
       document.querySelectorAll('#groupSelect option').forEach(option => {
         option.textContent = option.value === 'all' ? ui.all : GROUP_OPTION_TEXT[currentLanguage][option.value];
@@ -1609,13 +1651,116 @@
       updateLeadLabel();
     }
 
+    function getEcgParameters(trace) {
+      const pt = currentLanguage === 'pt';
+      const txt = (es, br) => pt ? br : es;
+      const rrSec = trace.hr > 0 ? 60 / trace.hr : null;
+      let pDuration = 100;
+      let qrsDuration = 101;
+      let tDuration = 170;
+      let pr = 142;
+      let pAxis = 60.3;
+      let qrsAxis = 85;
+      let tAxis = 39.3;
+      let rv5 = 1.97;
+      let sv1 = 0.29;
+      let sokolowEvaluable = true;
+      let targetQtc = 371;
+      let canMeasureQt = trace.hr > 0;
+
+      const special = {
+        sinus_pause: { pDuration: txt('100 ms / ausente en pausa', '100 ms / ausente na pausa') },
+        svt: { pDuration: txt('No medible', 'Não mensurável'), pr: txt('No medible', 'Não mensurável'), tDuration: 140 },
+        afib: { pDuration: txt('No medible', 'Não mensurável'), pr: txt('No medible', 'Não mensurável'), pAxis: txt('No medible', 'Não mensurável') },
+        flutter: { pDuration: txt('Ondas F', 'Ondas F'), pr: txt('No medible', 'Não mensurável'), pAxis: txt('No medible', 'Não mensurável') },
+        avb1: { pr: 240 },
+        avb2_m1: { pr: '180–300 ms' },
+        avb2_m2: { pr: '160 ms (fijo)' },
+        avb3: { pr: txt('Variable', 'Variável'), qrsDuration: 140 },
+        rbbb: { qrsDuration: 140, qrsAxis: 100, tAxis: -35 },
+        lbbb: { qrsDuration: 150, qrsAxis: -35, tAxis: 145 },
+        pvc: { qrsDuration: 160, qrsAxis: -100, tAxis: 80 },
+        bigeminy: { qrsDuration: '100 / 160 ms', qrsAxis: txt('Variable en EV', 'Variável na EV') },
+        trigeminy: { qrsDuration: '100 / 160 ms', qrsAxis: txt('Variable en EV', 'Variável na EV') },
+        triplet_vent: { qrsDuration: 160, qrsAxis: -100, tAxis: 80 },
+        vtach: { pDuration: txt('No medible', 'Não mensurável'), pr: txt('No medible', 'Não mensurável'), qrsDuration: 160, pAxis: txt('No medible', 'Não mensurável'), qrsAxis: -110, tAxis: 70 },
+        vfib: { pDuration: txt('No medible', 'Não mensurável'), qrsDuration: txt('No medible', 'Não mensurável'), tDuration: txt('No medible', 'Não mensurável'), pr: txt('No medible', 'Não mensurável'), pAxis: txt('No medible', 'Não mensurável'), qrsAxis: txt('No medible', 'Não mensurável'), tAxis: txt('No medible', 'Não mensurável'), noQt: true, noSokolow: true },
+        escape_junctional: { pDuration: txt('No visible', 'Não visível'), pr: txt('No medible', 'Não mensurável'), pAxis: txt('No medible', 'Não mensurável') },
+        escape_ventricular: { pDuration: txt('No visible', 'Não visível'), pr: txt('No medible', 'Não mensurável'), qrsDuration: 150, pAxis: txt('No medible', 'Não mensurável'), qrsAxis: -90, tAxis: 80 },
+        stemi_inferior: { tDuration: 210, tAxis: -45 },
+        stemi_anterior: { tDuration: 210, tAxis: -50 },
+        nstemi_incomplete: { tDuration: 210, tAxis: -45 },
+        ischemia: { tDuration: 210, tAxis: -50 },
+        old_mi: { qrsAxis: -20, tAxis: -25 },
+        lvh: { qrsDuration: 110, qrsAxis: -30, tAxis: -50, rv5: 2.40, sv1: 1.80 },
+        rvh: { qrsAxis: 120, tAxis: -30, rv5: 0.70, sv1: 0.30 },
+        hyperkalemia: { pDuration: 80, pr: 200, qrsDuration: 130, tDuration: 120 },
+        hypokalemia: { tDuration: 230, qtc: 470 },
+        long_qt_drug: { tDuration: 250, qtc: 520 },
+        pace_capture: { pDuration: txt('Según modo', 'Conforme o modo'), pr: txt('No medible', 'Não mensurável'), qrsDuration: 160, pAxis: txt('No medible', 'Não mensurável'), qrsAxis: -70, tAxis: 110, noSokolow: true },
+        pace_loss_capture: { pDuration: txt('Según ritmo propio', 'Conforme ritmo próprio'), pr: txt('No medible', 'Não mensurável'), qrsDuration: 160, pAxis: txt('No medible', 'Não mensurável'), qrsAxis: -70, tAxis: 110, noSokolow: true },
+        dextrocardia: { pAxis: 150, qrsAxis: 150, tAxis: 140, noSokolow: true },
+        brugada1: { qrsDuration: 110, tAxis: -40 },
+        err_ra_la: { pAxis: 150, qrsAxis: 150, tAxis: 140 },
+        err_ra_ll: { pAxis: txt('No interpretable', 'Não interpretável'), qrsAxis: txt('No interpretable', 'Não interpretável'), tAxis: txt('No interpretable', 'Não interpretável') },
+        err_la_ll: { pAxis: txt('No interpretable', 'Não interpretável'), qrsAxis: txt('No interpretable', 'Não interpretável'), tAxis: txt('No interpretable', 'Não interpretável') },
+        err_prec_high: { pAxis: txt('Falso / alterado', 'Falso / alterado') },
+        err_prec_swap: { noSokolow: true }
+      }[trace.id];
+
+      if (special) {
+        if (special.pDuration !== undefined) pDuration = special.pDuration;
+        if (special.qrsDuration !== undefined) qrsDuration = special.qrsDuration;
+        if (special.tDuration !== undefined) tDuration = special.tDuration;
+        if (special.pr !== undefined) pr = special.pr;
+        if (special.pAxis !== undefined) pAxis = special.pAxis;
+        if (special.qrsAxis !== undefined) qrsAxis = special.qrsAxis;
+        if (special.tAxis !== undefined) tAxis = special.tAxis;
+        if (typeof special.rv5 === 'number') rv5 = special.rv5;
+        if (typeof special.sv1 === 'number') sv1 = special.sv1;
+        if (special.noSokolow) sokolowEvaluable = false;
+        if (typeof special.qtc === 'number') targetQtc = special.qtc;
+        if (special.noQt) canMeasureQt = false;
+      }
+
+      const withUnit = (value, unit) => typeof value === 'number' ? `${value}${unit}` : value;
+      const withDegree = value => typeof value === 'number' ? `${value > 0 ? '+' : ''}${value}°` : value;
+      if (!canMeasureQt || !rrSec) {
+        return { pDuration: withUnit(pDuration, ' ms'), qrsDuration: withUnit(qrsDuration, ' ms'), tDuration: withUnit(tDuration, ' ms'), pr: withUnit(pr, ' ms'), qt: txt('No medible', 'Não mensurável'), qtc: txt('No medible', 'Não mensurável'), pAxis: withDegree(pAxis), qrsAxis: withDegree(qrsAxis), tAxis: withDegree(tAxis), rv5, sv1, sokolowEvaluable };
+      }
+
+      const qt = Math.round((targetQtc * Math.sqrt(rrSec)) / 10) * 10;
+      const qtc = Math.round(qt / Math.sqrt(rrSec));
+      return {
+        pDuration: withUnit(pDuration, ' ms'), qrsDuration: withUnit(qrsDuration, ' ms'), tDuration: withUnit(tDuration, ' ms'), pr: withUnit(pr, ' ms'),
+        qt: `${qt} ms`, qtc: `${qtc} ms`, pAxis: withDegree(pAxis), qrsAxis: withDegree(qrsAxis), tAxis: withDegree(tAxis), rv5, sv1, sokolowEvaluable
+      };
+    }
+
+    function updateEcgPanel(trace) {
+      const p = getEcgParameters(trace);
+      document.getElementById('valHr').textContent = trace.hr === 0 ? '---' : trace.hr;
+      document.getElementById('valPDuration').textContent = p.pDuration;
+      document.getElementById('valQrsDuration').textContent = p.qrsDuration;
+      document.getElementById('valTDuration').textContent = p.tDuration;
+      document.getElementById('valPr').textContent = p.pr;
+      document.getElementById('valQt').textContent = p.qt;
+      document.getElementById('valQtc').textContent = p.qtc;
+      document.getElementById('valPAxis').textContent = p.pAxis;
+      document.getElementById('valQrsAxis').textContent = p.qrsAxis;
+      document.getElementById('valTAxis').textContent = p.tAxis;
+      const decimal = n => n.toFixed(2).replace('.', ',');
+      document.getElementById('valRv5Sv1').textContent = p.sokolowEvaluable ? `${decimal(p.rv5)} / ${decimal(p.sv1)} mV` : '—';
+      const sokolow = p.rv5 + p.sv1;
+      document.getElementById('valSokolow').textContent = p.sokolowEvaluable
+        ? `${decimal(sokolow)} mV — ${sokolow >= 3.5 ? (currentLanguage === 'pt' ? 'Cumpre' : 'Cumple') : (currentLanguage === 'pt' ? 'Não cumpre' : 'No cumple')}`
+        : (currentLanguage === 'pt' ? 'Não avaliável' : 'No evaluable');
+    }
+
     function applyTrace(trace) {
       currentTrace = trace;
       updateLeadLabel();
-      document.getElementById('valHr').textContent = trace.hr === 0 ? '---' : trace.hr;
-      document.getElementById('valSpo2').textContent = trace.spo2;
-      document.getElementById('valBp').textContent = trace.bp;
-      document.getElementById('valRr').textContent = trace.rr === 0 ? '--' : trace.rr;
+      updateEcgPanel(trace);
 
       if (mode === 'learn') {
         const content = localizedTrace(trace);
@@ -2200,7 +2345,7 @@
       window.addEventListener('load', async () => {
         try {
           const registration = await navigator.serviceWorker.register(
-            './service-worker.js?v=9',
+            './service-worker.js?v=13',
             { updateViaCache: 'none' }
           );
           await registration.update();
