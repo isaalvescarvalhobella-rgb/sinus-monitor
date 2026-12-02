@@ -682,7 +682,7 @@
         group: 'sinus',
         groupLabel: 'Alteraciones sinusales y supraventriculares',
         name: 'Taquicardia Sinusal',
-        hr: 128, spo2: '96%', bp: '132/84', rr: 22,
+        hr: 120, spo2: '96%', bp: '132/84', rr: 22,
         type: 'sinus',
         desc: 'Frecuencia sinusal superior a 100 lpm.',
         criteria: [
@@ -1605,7 +1605,7 @@
     function updateLeadLabel() {
       const ui = UI_TEXT[currentLanguage];
       const viewText = selectedLead === 'ALL12' ? ui.viewTag : `${ui.derivation}: ${selectedLead}`;
-      const speedText = speedMultiplier === 1 ? '25 mm/s' : '50 mm/s';
+      const speedText = speedMultiplier === 0.5 ? '12,5 mm/s' : (speedMultiplier === 1 ? '25 mm/s' : '50 mm/s');
       document.getElementById('leadLabel').textContent = `${viewText} • ${speedText}`;
     }
 
@@ -1783,8 +1783,8 @@
     }
 
     function toggleSpeed() {
-      speedMultiplier = speedMultiplier === 1 ? 2 : 1;
-      document.getElementById('speedBtn').textContent = speedMultiplier === 1 ? '25 mm/s' : '50 mm/s';
+      speedMultiplier = speedMultiplier === 1 ? 0.5 : (speedMultiplier === 0.5 ? 2 : 1);
+      document.getElementById('speedBtn').textContent = speedMultiplier === 0.5 ? '12,5 mm/s' : (speedMultiplier === 1 ? '25 mm/s' : '50 mm/s');
       updateLeadLabel();
     }
 
@@ -2260,7 +2260,9 @@
       const dt = (now - lastTime) / 1000;
       lastTime = now;
       if (!paused) {
-        phase += dt * speedMultiplier;
+        // El tiempo fisiológico avanza a velocidad real. El selector de
+        // 25/50 mm/s modifica únicamente la escala horizontal del papel.
+        phase += dt;
       }
 
       const rect = canvas.parentElement.getBoundingClientRect();
@@ -2268,7 +2270,9 @@
       const h = rect.height;
       drawGrid(w, h);
 
-      const pxPerSec = 72 * speedMultiplier;
+      // La cuadrícula dibuja un cuadrado grande cada 20 px. A 25 mm/s,
+      // 1 segundo ocupa 5 cuadrados grandes: 5 × 20 = 100 px.
+      const pxPerSec = 100 * speedMultiplier;
       const strokeColor = currentTrace.group === 'special_errors' ? '#ff7b29' : '#22c55e';
       const lineWidth = 1.4;
 
@@ -2292,7 +2296,7 @@
             row * rowH,
             rowH,
             leadName,
-            pxPerSec * 0.85,
+            pxPerSec,
             strokeColor,
             lineWidth
           );
@@ -2345,7 +2349,7 @@
       window.addEventListener('load', async () => {
         try {
           const registration = await navigator.serviceWorker.register(
-            './service-worker.js?v=13',
+            './service-worker.js?v=16',
             { updateViaCache: 'none' }
           );
           await registration.update();
