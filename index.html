@@ -259,7 +259,7 @@
 
     .monitor-body {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 170px;
+      grid-template-columns: minmax(0, 1fr) 190px;
       gap: 12px;
       align-items: stretch;
     }
@@ -289,7 +289,7 @@
 
     .vitals-panel {
       display: grid;
-      grid-template-columns: 1fr;
+      grid-template-columns: 1fr 1fr;
       gap: 6px;
       align-content: start;
     }
@@ -303,7 +303,7 @@
       border-radius: 12px;
       padding: 6px 8px;
       border-left: 3px solid var(--trace-green);
-      min-height: 46px;
+      min-height: 42px;
     }
 
     .vital-box.interval { border-left-color: var(--trace-cyan); }
@@ -589,6 +589,7 @@
           <button type="button" class="tool-btn" id="pauseBtn" onclick="togglePause()">Pausar</button>
           <button type="button" class="tool-btn" id="speedBtn" onclick="toggleSpeed()">25 mm/s</button>
           <button type="button" class="tool-btn" id="gainBtn" onclick="toggleGain()">10 mm/mV</button>
+          <button type="button" class="tool-btn" id="unitBtn" onclick="toggleTimeUnit()" title="Cambiar unidad de los intervalos">ms</button>
         </div>
       </div>
 
@@ -1634,6 +1635,7 @@
     let paused = false;
     let speedMultiplier = 1;
     let gainMmPerMv = 10;
+    let timeUnit = 'ms';
     let phase = 0;
     let lastTime = performance.now();
 
@@ -1696,6 +1698,9 @@
       document.getElementById('installBtn').textContent = ui.install;
       document.getElementById('scorePill').textContent = `${ui.score}: ${scoreCorrect} / ${scoreTotal}`;
       document.getElementById('pauseBtn').textContent = paused ? ui.resume : ui.pause;
+      document.getElementById('unitBtn').title = currentLanguage === 'pt'
+        ? `Mostrar intervalos em ${timeUnit === 'ms' ? 'segundos' : 'milissegundos'}`
+        : `Mostrar intervalos en ${timeUnit === 'ms' ? 'segundos' : 'milisegundos'}`;
       document.getElementById('labelPDuration').textContent = ui.pDuration;
       document.getElementById('labelQrsDuration').textContent = ui.qrsDuration;
       document.getElementById('labelTDuration').textContent = ui.tDuration;
@@ -1862,18 +1867,23 @@
       }
 
       const seconds = value => (value / 1000).toFixed(3).replace('.', ',');
+      const selectedValue = value => timeUnit === 'ms' ? `${value} ms` : `${seconds(value)} s`;
       const formatMs = value => {
-        if (typeof value === 'number') return `${value} ms (${seconds(value)} s)`;
+        if (typeof value === 'number') return selectedValue(value);
         if (typeof value !== 'string') return value;
 
         let match = value.match(/^(\d+)[–-](\d+)\s*ms(.*)$/);
-        if (match) return `${match[1]}–${match[2]} ms (${seconds(Number(match[1]))}–${seconds(Number(match[2]))} s)${match[3]}`;
+        if (match) return timeUnit === 'ms'
+          ? `${match[1]}–${match[2]} ms${match[3]}`
+          : `${seconds(Number(match[1]))}–${seconds(Number(match[2]))} s${match[3]}`;
 
         match = value.match(/^(\d+)\s*\/\s*(\d+)\s*ms(.*)$/);
-        if (match) return `${match[1]} / ${match[2]} ms (${seconds(Number(match[1]))} / ${seconds(Number(match[2]))} s)${match[3]}`;
+        if (match) return timeUnit === 'ms'
+          ? `${match[1]} / ${match[2]} ms${match[3]}`
+          : `${seconds(Number(match[1]))} / ${seconds(Number(match[2]))} s${match[3]}`;
 
         match = value.match(/^(\d+)\s*ms(.*)$/);
-        if (match) return `${match[1]} ms (${seconds(Number(match[1]))} s)${match[2]}`;
+        if (match) return `${selectedValue(Number(match[1]))}${match[2]}`;
 
         return value;
       };
@@ -1945,6 +1955,15 @@
       document.getElementById('gainBtn').textContent = `${gainMmPerMv} mm/mV`;
       updateLeadLabel();
       updateCanvasHeightClass();
+    }
+
+    function toggleTimeUnit() {
+      timeUnit = timeUnit === 'ms' ? 's' : 'ms';
+      document.getElementById('unitBtn').textContent = timeUnit;
+      document.getElementById('unitBtn').title = currentLanguage === 'pt'
+        ? `Mostrar intervalos em ${timeUnit === 'ms' ? 'segundos' : 'milissegundos'}`
+        : `Mostrar intervalos en ${timeUnit === 'ms' ? 'segundos' : 'milisegundos'}`;
+      updateEcgPanel(currentTrace);
     }
 
     function nextQuestion() {
@@ -2420,13 +2439,8 @@
       ctx.lineTo(end + mm, midY);
       ctx.stroke();
 
-      ctx.fillStyle = '#93c5fd';
-      ctx.font = 'bold 9px Arial, Helvetica, sans-serif';
-      ctx.textAlign = 'left';
-      ctx.fillText('1 mV', end + 3, midY - heightMv + 8);
-      ctx.fillText(`${gainMmPerMv} mm/mV`, end + 3, midY - heightMv + 19);
       ctx.restore();
-      return end + 54 - left;
+      return end + mm + 4 - left;
     }
 
     function drawSingleChannel(left, width, top, height, leadName, pxPerSec, strokeColor, lineWidth) {
@@ -2561,7 +2575,7 @@
       window.addEventListener('load', async () => {
         try {
           const registration = await navigator.serviceWorker.register(
-            './service-worker.js?v=21',
+            './service-worker.js?v=23',
             { updateViaCache: 'none' }
           );
           await registration.update();
