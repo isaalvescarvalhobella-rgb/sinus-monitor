@@ -223,6 +223,17 @@
       border-bottom: 1px solid rgba(255, 255, 255, 0.12);
     }
 
+    .scale-note {
+      margin: -2px 0 10px;
+      padding: 7px 10px;
+      border-radius: 9px;
+      background: rgba(56, 189, 248, 0.08);
+      color: #b9d8ee;
+      font-size: 0.72rem;
+      line-height: 1.4;
+      text-align: center;
+    }
+
     .lead-tag {
       font-size: 0.8rem;
       font-weight: 800;
@@ -278,7 +289,7 @@
     }
 
     .canvas-wrap.multi-mode {
-      height: 480px;
+      height: 600px;
     }
 
     canvas {
@@ -589,6 +600,10 @@
           <button type="button" class="tool-btn" id="pauseBtn" onclick="togglePause()">Pausar</button>
           <button type="button" class="tool-btn" id="speedBtn" onclick="toggleSpeed()">25 mm/s</button>
         </div>
+      </div>
+
+      <div class="scale-note" id="scaleNote">
+        Escala temporal: 1 mm = 40 ms (0,040 s) • 5 mm = 200 ms (0,200 s) • 10 mm = 400 ms (0,400 s) • Calibración vertical: 10 mm = 1 mV
       </div>
 
       <div class="monitor-body">
@@ -1737,6 +1752,19 @@
       const viewText = selectedLead === 'ALL12' ? ui.viewTag : `${ui.derivation}: ${selectedLead}`;
       const speedText = speedMultiplier === 0.5 ? '12,5 mm/s' : (speedMultiplier === 1 ? '25 mm/s' : '50 mm/s');
       document.getElementById('leadLabel').textContent = `${viewText} • ${speedText}`;
+      updateScaleNote();
+    }
+
+    function updateScaleNote() {
+      const speed = speedMultiplier === 0.5 ? 12.5 : (speedMultiplier === 1 ? 25 : 50);
+      const oneMs = Math.round(1000 / speed);
+      const fiveMs = oneMs * 5;
+      const tenMs = oneMs * 10;
+      const seconds = ms => (ms / 1000).toFixed(3).replace('.', ',');
+      const temporal = currentLanguage === 'pt' ? 'Escala temporal' : 'Escala temporal';
+      const vertical = currentLanguage === 'pt' ? 'Calibração vertical' : 'Calibración vertical';
+      document.getElementById('scaleNote').textContent =
+        `${temporal}: 1 mm = ${oneMs} ms (${seconds(oneMs)} s) • 5 mm = ${fiveMs} ms (${seconds(fiveMs)} s) • 10 mm = ${tenMs} ms (${seconds(tenMs)} s) • ${vertical}: 10 mm = 1 mV`;
     }
 
     function setMode(newMode) {
@@ -1856,17 +1884,32 @@
         if (special.noQt) canMeasureQt = false;
       }
 
-      const withUnit = (value, unit) => typeof value === 'number' ? `${value}${unit}` : value;
+      const seconds = value => (value / 1000).toFixed(3).replace('.', ',');
+      const formatMs = value => {
+        if (typeof value === 'number') return `${value} ms (${seconds(value)} s)`;
+        if (typeof value !== 'string') return value;
+
+        let match = value.match(/^(\d+)[–-](\d+)\s*ms(.*)$/);
+        if (match) return `${match[1]}–${match[2]} ms (${seconds(Number(match[1]))}–${seconds(Number(match[2]))} s)${match[3]}`;
+
+        match = value.match(/^(\d+)\s*\/\s*(\d+)\s*ms(.*)$/);
+        if (match) return `${match[1]} / ${match[2]} ms (${seconds(Number(match[1]))} / ${seconds(Number(match[2]))} s)${match[3]}`;
+
+        match = value.match(/^(\d+)\s*ms(.*)$/);
+        if (match) return `${match[1]} ms (${seconds(Number(match[1]))} s)${match[2]}`;
+
+        return value;
+      };
       const withDegree = value => typeof value === 'number' ? `${value > 0 ? '+' : ''}${value}°` : value;
       if (!canMeasureQt || !rrSec) {
-        return { pDuration: withUnit(pDuration, ' ms'), qrsDuration: withUnit(qrsDuration, ' ms'), tDuration: withUnit(tDuration, ' ms'), pr: withUnit(pr, ' ms'), qt: txt('No medible', 'Não mensurável'), qtc: txt('No medible', 'Não mensurável'), pAxis: withDegree(pAxis), qrsAxis: withDegree(qrsAxis), tAxis: withDegree(tAxis), rv5, sv1, sokolowEvaluable };
+        return { pDuration: formatMs(pDuration), qrsDuration: formatMs(qrsDuration), tDuration: formatMs(tDuration), pr: formatMs(pr), qt: txt('No medible', 'Não mensurável'), qtc: txt('No medible', 'Não mensurável'), pAxis: withDegree(pAxis), qrsAxis: withDegree(qrsAxis), tAxis: withDegree(tAxis), rv5, sv1, sokolowEvaluable };
       }
 
       const qt = Math.round((targetQtc * Math.sqrt(rrSec)) / 10) * 10;
       const qtc = Math.round(qt / Math.sqrt(rrSec));
       return {
-        pDuration: withUnit(pDuration, ' ms'), qrsDuration: withUnit(qrsDuration, ' ms'), tDuration: withUnit(tDuration, ' ms'), pr: withUnit(pr, ' ms'),
-        qt: `${qt} ms`, qtc: `${qtc} ms`, pAxis: withDegree(pAxis), qrsAxis: withDegree(qrsAxis), tAxis: withDegree(tAxis), rv5, sv1, sokolowEvaluable
+        pDuration: formatMs(pDuration), qrsDuration: formatMs(qrsDuration), tDuration: formatMs(tDuration), pr: formatMs(pr),
+        qt: formatMs(qt), qtc: formatMs(qtc), pAxis: withDegree(pAxis), qrsAxis: withDegree(qrsAxis), tAxis: withDegree(tAxis), rv5, sv1, sokolowEvaluable
       };
     }
 
@@ -2352,17 +2395,19 @@
       ctx.fillStyle = '#041222';
       ctx.fillRect(0, 0, w, h);
 
-      const step = 20;
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.10)';
-      ctx.lineWidth = 1;
-
-      for (let x = 0; x <= w; x += step) {
+      // 4 px representam 1 mm; linhas reforçadas a cada 5 mm.
+      const smallStep = 4;
+      for (let x = 0; x <= w; x += smallStep) {
+        ctx.strokeStyle = x % 20 === 0 ? 'rgba(56, 189, 248, 0.15)' : 'rgba(56, 189, 248, 0.055)';
+        ctx.lineWidth = x % 20 === 0 ? 1 : 0.5;
         ctx.beginPath();
         ctx.moveTo(x, 0);
         ctx.lineTo(x, h);
         ctx.stroke();
       }
-      for (let y = 0; y <= h; y += step) {
+      for (let y = 0; y <= h; y += smallStep) {
+        ctx.strokeStyle = y % 20 === 0 ? 'rgba(56, 189, 248, 0.15)' : 'rgba(56, 189, 248, 0.055)';
+        ctx.lineWidth = y % 20 === 0 ? 1 : 0.5;
         ctx.beginPath();
         ctx.moveTo(0, y);
         ctx.lineTo(w, y);
@@ -2370,9 +2415,31 @@
       }
     }
 
+    function drawCalibration(left, midY, color) {
+      // Pulso padrão: 10 mm (1 mV) de altura e 5 mm de largura.
+      const mm = 4;
+      const heightMv = 10 * mm;
+      const plateau = 5 * mm;
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.4;
+      ctx.lineJoin = 'miter';
+      ctx.beginPath();
+      ctx.moveTo(left, midY);
+      ctx.lineTo(left + mm, midY);
+      ctx.lineTo(left + mm, midY - heightMv);
+      ctx.lineTo(left + mm + plateau, midY - heightMv);
+      ctx.lineTo(left + mm + plateau, midY);
+      ctx.lineTo(left + mm + plateau + mm, midY);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     function drawSingleChannel(left, width, top, height, leadName, pxPerSec, strokeColor, lineWidth) {
       const midY = top + height * 0.56;
-      const ampScale = height * 0.38;
+      // Ganho padrão real: 10 mm/mV. Como 1 mm = 4 px, 1 mV = 40 px.
+      const ampScale = 40;
+      const calibrationWidth = 30;
 
       if (selectedLead === 'ALL12') {
         ctx.strokeStyle = 'rgba(148, 197, 235, 0.14)';
@@ -2384,8 +2451,10 @@
 
         ctx.fillStyle = '#93c5fd';
         ctx.font = 'bold 12px Arial, Helvetica, sans-serif';
-        ctx.fillText(leadName, left + 8, top + 15);
+        ctx.fillText(leadName, left + 34, top + 15);
       }
+
+      drawCalibration(left + 3, midY, strokeColor);
 
       ctx.strokeStyle = strokeColor;
       ctx.lineWidth = lineWidth;
@@ -2395,7 +2464,7 @@
 
       // Muestreo de medio píxel y desplazamiento continuo: el QRS se mueve
       // como una sola línea, sin saltos ni apariencia de trazado superpuesto.
-      for (let x = 0; x <= width; x += 0.5) {
+      for (let x = calibrationWidth; x <= width; x += 0.5) {
         const tSec = phase + x / pxPerSec;
         const val = sampleWaveform(currentTrace.type, tSec, leadName);
         const y = midY - val * ampScale;
@@ -2498,7 +2567,7 @@
       window.addEventListener('load', async () => {
         try {
           const registration = await navigator.serviceWorker.register(
-            './service-worker.js?v=17',
+            './service-worker.js?v=18',
             { updateViaCache: 'none' }
           );
           await registration.update();
