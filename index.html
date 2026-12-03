@@ -223,17 +223,6 @@
       border-bottom: 1px solid rgba(255, 255, 255, 0.12);
     }
 
-    .scale-note {
-      margin: -2px 0 10px;
-      padding: 7px 10px;
-      border-radius: 9px;
-      background: rgba(56, 189, 248, 0.08);
-      color: #b9d8ee;
-      font-size: 0.72rem;
-      line-height: 1.4;
-      text-align: center;
-    }
-
     .lead-tag {
       font-size: 0.8rem;
       font-weight: 800;
@@ -270,7 +259,7 @@
 
     .monitor-body {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 220px;
+      grid-template-columns: minmax(0, 1fr) 170px;
       gap: 12px;
       align-items: stretch;
     }
@@ -300,7 +289,7 @@
 
     .vitals-panel {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 1fr;
       gap: 6px;
       align-content: start;
     }
@@ -312,9 +301,9 @@
     .vital-box {
       background: rgba(255, 255, 255, 0.06);
       border-radius: 12px;
-      padding: 7px 8px;
+      padding: 6px 8px;
       border-left: 3px solid var(--trace-green);
-      min-height: 58px;
+      min-height: 46px;
     }
 
     .vital-box.interval { border-left-color: var(--trace-cyan); }
@@ -322,14 +311,14 @@
     .vital-box.axis { border-left-color: #facc15; grid-column: 1 / -1; }
 
     .vital-label {
-      font-size: 0.68rem;
+      font-size: 0.59rem;
       font-weight: 700;
       opacity: 0.78;
       text-transform: uppercase;
     }
 
     .vital-num {
-      font-size: 0.92rem;
+      font-size: 0.76rem;
       font-weight: 800;
       margin-top: 2px;
       color: var(--trace-green);
@@ -339,7 +328,7 @@
 
     .vital-box.interval .vital-num { color: var(--trace-cyan); }
     .vital-box.wave .vital-num { color: var(--trace-orange); }
-    .vital-box.axis .vital-num { color: #facc15; font-size: 0.9rem; }
+    .vital-box.axis .vital-num { color: #facc15; font-size: 0.74rem; }
 
     .edu-title {
       font-size: 1.05rem;
@@ -599,11 +588,8 @@
         <div class="monitor-tools">
           <button type="button" class="tool-btn" id="pauseBtn" onclick="togglePause()">Pausar</button>
           <button type="button" class="tool-btn" id="speedBtn" onclick="toggleSpeed()">25 mm/s</button>
+          <button type="button" class="tool-btn" id="gainBtn" onclick="toggleGain()">10 mm/mV</button>
         </div>
-      </div>
-
-      <div class="scale-note" id="scaleNote">
-        Escala temporal: 1 mm = 40 ms (0,040 s) • 5 mm = 200 ms (0,200 s) • 10 mm = 400 ms (0,400 s) • Calibración vertical: 10 mm = 1 mV
       </div>
 
       <div class="monitor-body">
@@ -1647,6 +1633,7 @@
     let selectedLead = 'ALL12';
     let paused = false;
     let speedMultiplier = 1;
+    let gainMmPerMv = 10;
     let phase = 0;
     let lastTime = performance.now();
 
@@ -1661,6 +1648,9 @@
     function updateCanvasHeightClass() {
       const wrap = document.getElementById('canvasWrap');
       wrap.classList.toggle('multi-mode', selectedLead === 'ALL12');
+      wrap.style.height = selectedLead === 'ALL12'
+        ? (gainMmPerMv === 20 ? '960px' : gainMmPerMv === 10 ? '600px' : '480px')
+        : '250px';
       resizeCanvas();
     }
 
@@ -1751,20 +1741,7 @@
       const ui = UI_TEXT[currentLanguage];
       const viewText = selectedLead === 'ALL12' ? ui.viewTag : `${ui.derivation}: ${selectedLead}`;
       const speedText = speedMultiplier === 0.5 ? '12,5 mm/s' : (speedMultiplier === 1 ? '25 mm/s' : '50 mm/s');
-      document.getElementById('leadLabel').textContent = `${viewText} • ${speedText}`;
-      updateScaleNote();
-    }
-
-    function updateScaleNote() {
-      const speed = speedMultiplier === 0.5 ? 12.5 : (speedMultiplier === 1 ? 25 : 50);
-      const oneMs = Math.round(1000 / speed);
-      const fiveMs = oneMs * 5;
-      const tenMs = oneMs * 10;
-      const seconds = ms => (ms / 1000).toFixed(3).replace('.', ',');
-      const temporal = currentLanguage === 'pt' ? 'Escala temporal' : 'Escala temporal';
-      const vertical = currentLanguage === 'pt' ? 'Calibração vertical' : 'Calibración vertical';
-      document.getElementById('scaleNote').textContent =
-        `${temporal}: 1 mm = ${oneMs} ms (${seconds(oneMs)} s) • 5 mm = ${fiveMs} ms (${seconds(fiveMs)} s) • 10 mm = ${tenMs} ms (${seconds(tenMs)} s) • ${vertical}: 10 mm = 1 mV`;
+      document.getElementById('leadLabel').textContent = `${viewText} • ${speedText} • ${gainMmPerMv} mm/mV`;
     }
 
     function setMode(newMode) {
@@ -1961,6 +1938,13 @@
       speedMultiplier = speedMultiplier === 1 ? 0.5 : (speedMultiplier === 0.5 ? 2 : 1);
       document.getElementById('speedBtn').textContent = speedMultiplier === 0.5 ? '12,5 mm/s' : (speedMultiplier === 1 ? '25 mm/s' : '50 mm/s');
       updateLeadLabel();
+    }
+
+    function toggleGain() {
+      gainMmPerMv = gainMmPerMv === 10 ? 20 : (gainMmPerMv === 20 ? 5 : 10);
+      document.getElementById('gainBtn').textContent = `${gainMmPerMv} mm/mV`;
+      updateLeadLabel();
+      updateCanvasHeightClass();
     }
 
     function nextQuestion() {
@@ -2415,31 +2399,41 @@
       }
     }
 
-    function drawCalibration(left, midY, color) {
-      // Pulso padrão: 10 mm (1 mV) de altura e 5 mm de largura.
+    function drawCalibration(left, midY, color, pxPerSec) {
+      // Pulso de 1 mV: altura conforme o ganho e largura de 200 ms
+      // conforme a velocidade horizontal selecionada.
       const mm = 4;
-      const heightMv = 10 * mm;
-      const plateau = 5 * mm;
+      const heightMv = gainMmPerMv * mm;
+      const plateau = 0.2 * pxPerSec;
+      const start = left + mm;
+      const end = start + plateau;
       ctx.save();
       ctx.strokeStyle = color;
       ctx.lineWidth = 1.4;
       ctx.lineJoin = 'miter';
       ctx.beginPath();
       ctx.moveTo(left, midY);
-      ctx.lineTo(left + mm, midY);
-      ctx.lineTo(left + mm, midY - heightMv);
-      ctx.lineTo(left + mm + plateau, midY - heightMv);
-      ctx.lineTo(left + mm + plateau, midY);
-      ctx.lineTo(left + mm + plateau + mm, midY);
+      ctx.lineTo(start, midY);
+      ctx.lineTo(start, midY - heightMv);
+      ctx.lineTo(end, midY - heightMv);
+      ctx.lineTo(end, midY);
+      ctx.lineTo(end + mm, midY);
       ctx.stroke();
+
+      ctx.fillStyle = '#93c5fd';
+      ctx.font = 'bold 9px Arial, Helvetica, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('1 mV', end + 3, midY - heightMv + 8);
+      ctx.fillText(`${gainMmPerMv} mm/mV`, end + 3, midY - heightMv + 19);
       ctx.restore();
+      return end + 54 - left;
     }
 
     function drawSingleChannel(left, width, top, height, leadName, pxPerSec, strokeColor, lineWidth) {
       const midY = top + height * 0.56;
-      // Ganho padrão real: 10 mm/mV. Como 1 mm = 4 px, 1 mV = 40 px.
-      const ampScale = 40;
-      const calibrationWidth = 30;
+      // O ganho selecionado é aplicado à amplitude: 1 mm = 4 px.
+      const ampScale = gainMmPerMv * 4;
+      const calibrationWidth = drawCalibration(left + 3, midY, strokeColor, pxPerSec);
 
       if (selectedLead === 'ALL12') {
         ctx.strokeStyle = 'rgba(148, 197, 235, 0.14)';
@@ -2451,10 +2445,10 @@
 
         ctx.fillStyle = '#93c5fd';
         ctx.font = 'bold 12px Arial, Helvetica, sans-serif';
-        ctx.fillText(leadName, left + 34, top + 15);
+        ctx.textAlign = 'right';
+        ctx.fillText(leadName, left + width - 8, top + 15);
+        ctx.textAlign = 'left';
       }
-
-      drawCalibration(left + 3, midY, strokeColor);
 
       ctx.strokeStyle = strokeColor;
       ctx.lineWidth = lineWidth;
@@ -2567,7 +2561,7 @@
       window.addEventListener('load', async () => {
         try {
           const registration = await navigator.serviceWorker.register(
-            './service-worker.js?v=18',
+            './service-worker.js?v=21',
             { updateViaCache: 'none' }
           );
           await registration.update();
