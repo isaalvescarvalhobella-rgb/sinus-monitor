@@ -1,4 +1,4 @@
-const CACHE = 'sinus-monitor-completo-v18';
+const CACHE = 'sinus-monitor-completo-v21';
 const STATIC_FILES = ['./manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', event => {
