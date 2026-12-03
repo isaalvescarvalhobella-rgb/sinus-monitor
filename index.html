@@ -358,6 +358,28 @@
       color: var(--text);
     }
 
+    .edu-block-label {
+      margin: 10px 0 5px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: var(--orange);
+      text-transform: uppercase;
+      letter-spacing: 0.35px;
+    }
+
+    .edu-leads {
+      margin-top: 10px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: #f5fbff;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.84rem;
+      line-height: 1.45;
+    }
+
+    .edu-leads strong { color: var(--navy); }
+
     .criteria-list {
       margin: 0;
       padding-left: 18px;
@@ -521,15 +543,15 @@
         <div>
           <label for="groupSelect" id="groupLabelText">Grupo temático</label>
           <select id="groupSelect" onchange="onGroupChange()">
-            <option value="all">Todos los trazados (37)</option>
-            <option value="sinus">1. Alteraciones sinusales y supraventriculares</option>
-            <option value="blocks">2. Bloqueos AV y bloqueos de rama</option>
-            <option value="ectopy_vent">3. Extrasístoles (Bigeminismo / Trigeminismo / Tripletes) y arritmias ventriculares</option>
-            <option value="escape_rhythms">4. Ritmos suplentes / de escape (Unión y Ventricular)</option>
-            <option value="ischemia_infarct">5. Isquemia, infarto por cara, incompleto y secuela</option>
-            <option value="hypertrophy">6. Hipertrofias ventriculares (HVI y HVD)</option>
-            <option value="electrolytes_pace">7. Hiperkalemia, hipokalemia, fármacos y marcapasos</option>
-            <option value="special_errors">8. Dextrocardia, Brugada y errores de colocación</option>
+            <option value="all">Todos los trazados (45)</option>
+            <option value="sinus">1. Ritmos sinusales y auriculares</option>
+            <option value="blocks">2. Bloqueos cardíacos</option>
+            <option value="ectopy_vent">3. Extrasístoles y arritmias ventriculares</option>
+            <option value="arrest_cpr">4. Paro cardíaco y RCP</option>
+            <option value="escape_pacing">5. Ritmos de escape y marcapasos</option>
+            <option value="ischemia_infarct">6. Isquemia e infarto</option>
+            <option value="hypertrophy_metabolic">7. Hipertrofias, electrolitos y fármacos</option>
+            <option value="special_errors">8. Patrones especiales y errores técnicos</option>
           </select>
         </div>
 
@@ -632,8 +654,11 @@
         <span id="eduTitle">Ritmo Sinusal Normal</span>
         <span class="cat-pill" id="eduCategory">Alteraciones sinusales</span>
       </h2>
+      <div class="edu-block-label" id="descLabel">Descripción</div>
       <p class="edu-desc" id="eduDesc"></p>
+      <div class="edu-block-label" id="criteriaLabel">Características del ECG</div>
       <ul class="criteria-list" id="eduCriteria"></ul>
+      <div class="edu-leads"><strong id="leadTitle">Derivaciones más útiles:</strong> <span id="eduLeads"></span></div>
     </section>
 
     <section class="card hidden" id="evalPanel">
@@ -909,6 +934,48 @@
         ]
       },
       {
+        id: 'asystole',
+        group: 'ectopy_vent',
+        groupLabel: 'Extrasístoles y arritmias ventriculares',
+        name: 'Asistolia',
+        hr: 0, spo2: '--%', bp: '0/0', rr: 0,
+        type: 'asystole',
+        desc: 'Ausencia de actividad eléctrica ventricular identificable; es un ritmo de paro no desfibrilable.',
+        criteria: [
+          '<strong>Trazado casi isoeléctrico:</strong> sin complejos QRS organizados.',
+          '<strong>Confirmación técnica:</strong> verificar cables, ganancia y al menos otra derivación para excluir artefacto o FV fina.',
+          '<strong>Clasificación:</strong> ritmo no desfibrilable; seguir el protocolo de RCP y buscar causas reversibles.'
+        ]
+      },
+      {
+        id: 'polymorphic_vt',
+        group: 'ectopy_vent',
+        groupLabel: 'Extrasístoles y arritmias ventriculares',
+        name: 'Taquicardia Ventricular Polimórfica',
+        hr: 190, spo2: '--%', bp: '--/--', rr: 0,
+        type: 'polymorphic_vt',
+        desc: 'Taquicardia de QRS ancho cuya morfología, amplitud y eje cambian de un latido a otro.',
+        criteria: [
+          '<strong>QRS ancho y rápido:</strong> complejos ventriculares con morfología variable.',
+          '<strong>Polaridad y amplitud:</strong> cambian progresivamente a lo largo del trazado.',
+          '<strong>Diferencial:</strong> si aparece con QT prolongado y oscilación alrededor de la línea de base, considerar torsades de pointes.'
+        ]
+      },
+      {
+        id: 'cpr_artifact',
+        group: 'ectopy_vent',
+        groupLabel: 'Extrasístoles y arritmias ventriculares',
+        name: 'Artefacto por Compresiones Torácicas durante RCP',
+        hr: 0, spo2: '--%', bp: '--/--', rr: 0,
+        type: 'cpr_artifact',
+        desc: 'Oscilaciones rítmicas producidas por las compresiones torácicas; no representan por sí mismas un ritmo cardíaco.',
+        criteria: [
+          '<strong>Artefacto regular:</strong> deflexiones repetidas próximas a la frecuencia de compresión.',
+          '<strong>Ritmo subyacente oculto:</strong> no debe diagnosticarse únicamente durante las compresiones.',
+          '<strong>Evaluación:</strong> analizar el ritmo durante una pausa breve y minimizar la interrupción de las compresiones.'
+        ]
+      },
+      {
         id: 'escape_junctional',
         group: 'escape_rhythms',
         groupLabel: 'Ritmos suplentes / de escape',
@@ -1165,6 +1232,57 @@
       }
     ];
 
+    const GROUP_LABELS = {
+      es: {
+        sinus: 'Ritmos sinusales y auriculares', blocks: 'Bloqueos cardíacos',
+        ectopy_vent: 'Extrasístoles y arritmias ventriculares', arrest_cpr: 'Paro cardíaco y RCP',
+        escape_pacing: 'Ritmos de escape y marcapasos', ischemia_infarct: 'Isquemia e infarto',
+        hypertrophy_metabolic: 'Hipertrofias, electrolitos y fármacos', special_errors: 'Patrones especiales y errores técnicos'
+      },
+      pt: {
+        sinus: 'Ritmos sinusais e atriais', blocks: 'Bloqueios cardíacos',
+        ectopy_vent: 'Extrassístoles e arritmias ventriculares', arrest_cpr: 'Parada cardíaca e RCP',
+        escape_pacing: 'Ritmos de escape e marcapasso', ischemia_infarct: 'Isquemia e infarto',
+        hypertrophy_metabolic: 'Hipertrofias, eletrólitos e fármacos', special_errors: 'Padrões especiais e erros técnicos'
+      }
+    };
+
+    const TRACE_GROUP_OVERRIDE = {
+      vfib: 'arrest_cpr', asystole: 'arrest_cpr', cpr_artifact: 'arrest_cpr',
+      escape_junctional: 'escape_pacing', escape_ventricular: 'escape_pacing',
+      pace_capture: 'escape_pacing', pace_loss_capture: 'escape_pacing',
+      lvh: 'hypertrophy_metabolic', rvh: 'hypertrophy_metabolic', hyperkalemia: 'hypertrophy_metabolic',
+      hypokalemia: 'hypertrophy_metabolic', long_qt_drug: 'hypertrophy_metabolic'
+    };
+
+    TRACES.forEach(trace => {
+      trace.group = TRACE_GROUP_OVERRIDE[trace.id] || trace.group;
+      trace.groupLabel = GROUP_LABELS.es[trace.group];
+    });
+
+    const SIMPLE_NAMES = {
+      es: {
+        nsr:'Ritmo sinusal normal', sinus_brady:'Bradicardia sinusal', sinus_tachy:'Taquicardia sinusal', sinus_arrhythmia:'Arritmia sinusal', sinus_pause:'Pausa sinusal', svt:'Taquicardia supraventricular', afib:'Fibrilación auricular', flutter:'Flutter auricular',
+        avb1:'Bloqueo AV de primer grado', avb2_m1:'Bloqueo AV Mobitz I', avb2_m2:'Bloqueo AV Mobitz II', avb3:'Bloqueo AV completo', rbbb:'Bloqueo de rama derecha', lbbb:'Bloqueo de rama izquierda',
+        pvc:'Extrasístole ventricular', bigeminy:'Bigeminismo ventricular', trigeminy:'Trigeminismo ventricular', triplet_vent:'Triplete ventricular', triplet_sv:'Triplete supraventricular', vtach:'Taquicardia ventricular', polymorphic_vt:'Taquicardia ventricular polimórfica',
+        vfib:'Fibrilación ventricular', asystole:'Asistolia', cpr_artifact:'Artefacto durante RCP', escape_junctional:'Ritmo de escape nodal', escape_ventricular:'Ritmo de escape ventricular',
+        stemi_inferior:'Infarto inferior con elevación del ST', stemi_anterior:'Infarto anterior con elevación del ST', nstemi_incomplete:'Infarto sin elevación del ST', ischemia:'Isquemia miocárdica', old_mi:'Infarto previo',
+        lvh:'Hipertrofia ventricular izquierda', rvh:'Hipertrofia ventricular derecha', hyperkalemia:'Hiperkalemia', hypokalemia:'Hipokalemia', long_qt_drug:'QT prolongado por fármacos',
+        pace_capture:'Marcapasos con captura', pace_loss_capture:'Fallo de captura del marcapasos', dextrocardia:'Dextrocardia', brugada1:'Patrón de Brugada tipo 1',
+        err_ra_la:'Error de electrodos RA–LA', err_ra_ll:'Error de electrodos RA–LL', err_la_ll:'Error de electrodos LA–LL', err_prec_high:'V1–V2 colocados altos', err_prec_swap:'Cables V1–V4 intercambiados'
+      },
+      pt: {
+        nsr:'Ritmo sinusal normal', sinus_brady:'Bradicardia sinusal', sinus_tachy:'Taquicardia sinusal', sinus_arrhythmia:'Arritmia sinusal', sinus_pause:'Pausa sinusal', svt:'Taquicardia supraventricular', afib:'Fibrilação atrial', flutter:'Flutter atrial',
+        avb1:'Bloqueio AV de primeiro grau', avb2_m1:'Bloqueio AV Mobitz I', avb2_m2:'Bloqueio AV Mobitz II', avb3:'Bloqueio AV completo', rbbb:'Bloqueio de ramo direito', lbbb:'Bloqueio de ramo esquerdo',
+        pvc:'Extrassístole ventricular', bigeminy:'Bigeminismo ventricular', trigeminy:'Trigeminismo ventricular', triplet_vent:'Triplete ventricular', triplet_sv:'Triplete supraventricular', vtach:'Taquicardia ventricular', polymorphic_vt:'Taquicardia ventricular polimórfica',
+        vfib:'Fibrilação ventricular', asystole:'Assistolia', cpr_artifact:'Artefato durante RCP', escape_junctional:'Ritmo de escape nodal', escape_ventricular:'Ritmo de escape ventricular',
+        stemi_inferior:'Infarto inferior com elevação do ST', stemi_anterior:'Infarto anterior com elevação do ST', nstemi_incomplete:'Infarto sem elevação do ST', ischemia:'Isquemia miocárdica', old_mi:'Infarto prévio',
+        lvh:'Hipertrofia ventricular esquerda', rvh:'Hipertrofia ventricular direita', hyperkalemia:'Hipercalemia', hypokalemia:'Hipocalemia', long_qt_drug:'QT prolongado por fármacos',
+        pace_capture:'Marcapasso com captura', pace_loss_capture:'Falha de captura do marcapasso', dextrocardia:'Dextrocardia', brugada1:'Padrão de Brugada tipo 1',
+        err_ra_la:'Erro de eletrodos RA–LA', err_ra_ll:'Erro de eletrodos RA–LL', err_la_ll:'Erro de eletrodos LA–LL', err_prec_high:'V1–V2 posicionados altos', err_prec_swap:'Cabos V1–V4 trocados'
+      }
+    };
+
     // Características complementarias para una lectura electrocardiográfica más completa.
     // Se suman a los criterios principales de cada trazado sin reemplazarlos.
     const EXTRA_CRITERIA = {
@@ -1407,6 +1525,9 @@
       triplet_sv: 'DII en tira larga para identificar P prematuras y QRS estrechos consecutivos.',
       vtach: 'ECG de 12 derivaciones; DII para disociación AV y V1/V6 para la morfología del QRS ancho.',
       vfib: 'Cualquier derivación de monitor con buena señal, habitualmente DII; confirmar en otra derivación para excluir artefacto.',
+      asystole: 'DII y otra derivación con buen contacto; comprobar cables y ganancia antes de confirmar.',
+      polymorphic_vt: 'ECG de 12 derivaciones; DII para el ritmo y V1/V6 para la variación morfológica.',
+      cpr_artifact: 'DII o la derivación de monitor con mejor contacto; comparar durante la pausa de compresiones.',
       escape_junctional: 'DII para P invertida o retrógrada y relación con el QRS; V1 como apoyo.',
       escape_ventricular: 'DII para frecuencia y regularidad; V1 y V6 para morfología del QRS ancho.',
       stemi_inferior: 'DII, DIII y aVF; buscar cambios recíprocos en DI y aVL y valorar V3R-V4R.',
@@ -1486,13 +1607,19 @@
       err_prec_swap: { name:'Erro: Troca dos Cabos V1–V4', desc:'Intercâmbio de cabos precordiais, alterando a progressão fisiológica da onda R.', criteria:['<strong>Progressão de R:</strong> aumento e queda bruscos.','<strong>Coerência:</strong> mudanças que não seguem território anatômico.','<strong>Confirmação:</strong> revisar cabos e repetir o ECG.'], leads:'Sequência completa V1–V6.' }
     };
 
+    Object.assign(PT_CONTENT, {
+      asystole: { name:'Assistolia', desc:'Ausência de atividade elétrica ventricular identificável; é um ritmo de parada não chocável.', criteria:['<strong>Traçado quase isoelétrico:</strong> sem complexos QRS organizados.','<strong>Confirmação técnica:</strong> verificar cabos, ganho e outra derivação para excluir artefato ou FV fina.','<strong>Classificação:</strong> ritmo não chocável; seguir o protocolo de RCP e pesquisar causas reversíveis.'], leads:'DII e outra derivação com bom contato; confirmar cabos e ganho.' },
+      polymorphic_vt: { name:'Taquicardia Ventricular Polimórfica', desc:'Taquicardia de QRS largo cuja morfologia, amplitude e eixo mudam de um batimento para outro.', criteria:['<strong>QRS largo e rápido:</strong> complexos ventriculares de morfologia variável.','<strong>Polaridade e amplitude:</strong> mudam progressivamente ao longo do traçado.','<strong>Diferencial:</strong> com QT longo e oscilação em torno da linha de base, considerar torsades de pointes.'], leads:'ECG de 12 derivações; DII para o ritmo e V1/V6 para a variação morfológica.' },
+      cpr_artifact: { name:'Artefato durante RCP', desc:'Oscilações rítmicas produzidas pelas compressões torácicas; não constituem isoladamente um ritmo cardíaco.', criteria:['<strong>Artefato regular:</strong> deflexões repetidas próximas da frequência das compressões.','<strong>Ritmo subjacente oculto:</strong> não diagnosticar apenas durante as compressões.','<strong>Avaliação:</strong> analisar durante uma pausa breve, minimizando a interrupção das compressões.'], leads:'DII ou derivação de monitor com melhor contato; comparar durante a pausa das compressões.' }
+    });
+
     const UI_TEXT = {
-      es: { learn:'Modo Aprendizaje', eval:'Modo Evaluación', group:'Grupo temático', rhythm:'Trazado a visualizar', lead:'Derivación / Vista', all:`Todos los trazados (${TRACES.length})`, question:'¿Qué trazado, alteración o error técnico muestra el monitor?', score:'Aciertos', next:'Siguiente trazado →', pause:'Pausar', resume:'Reanudar', hidden:'Trazado oculto — Identifica el caso', correct:'¡Correcto!', incorrect:'Incorrecto.', corresponds:'Corresponde a', is:'Es', install:'Instalar Sinus Monitor', ios:'iPhone/iPad: abrir en Safari → Compartir → Añadir a pantalla de inicio.', android:'Android: toca “Instalar Sinus Monitor”. Si el botón no aparece, usa el menú de Chrome → Instalar aplicación.', viewTag:'VISTA: 12 DERIVACIONES', derivation:'DERIVACIÓN', pDuration:'Duración P', qrsDuration:'Duración QRS', tDuration:'Duración T', pAxis:'Eje P', qrsAxis:'Eje QRS', tAxis:'Eje T' },
-      pt: { learn:'Modo Aprendizagem', eval:'Modo Avaliação', group:'Grupo temático', rhythm:'Traçado a visualizar', lead:'Derivação / Visualização', all:`Todos os traçados (${TRACES.length})`, question:'Qual traçado, alteração ou erro técnico aparece no monitor?', score:'Acertos', next:'Próximo traçado →', pause:'Pausar', resume:'Continuar', hidden:'Traçado oculto — Identifique o caso', correct:'Correto!', incorrect:'Incorreto.', corresponds:'Corresponde a', is:'É', install:'Instalar Sinus Monitor', ios:'iPhone/iPad: abra no Safari → Compartilhar → Adicionar à Tela de Início.', android:'Android: toque em “Instalar Sinus Monitor”. Se o botão não aparecer, use o menu do Chrome → Instalar aplicativo.', viewTag:'VISUALIZAÇÃO: 12 DERIVAÇÕES', derivation:'DERIVAÇÃO', pDuration:'Duração P', qrsDuration:'Duração QRS', tDuration:'Duração T', pAxis:'Eixo P', qrsAxis:'Eixo QRS', tAxis:'Eixo T' }
+      es: { learn:'Modo Aprendizaje', eval:'Modo Evaluación', group:'Grupo temático', rhythm:'Trazado a visualizar', lead:'Derivación / Vista', all:`Todos los trazados (${TRACES.length})`, question:'¿Qué trazado, alteración o error técnico muestra el monitor?', score:'Aciertos', next:'Siguiente trazado →', pause:'Pausar', resume:'Reanudar', hidden:'Trazado oculto — Identifica el caso', correct:'¡Correcto!', incorrect:'Incorrecto.', corresponds:'Corresponde a', is:'Es', install:'Instalar Sinus Monitor', ios:'iPhone/iPad: abrir en Safari → Compartir → Añadir a pantalla de inicio.', android:'Android: toca “Instalar Sinus Monitor”. Si el botón no aparece, usa el menú de Chrome → Instalar aplicación.', viewTag:'VISTA: 12 DERIVACIONES', derivation:'DERIVACIÓN', pDuration:'Duración P', qrsDuration:'Duración QRS', tDuration:'Duración T', pAxis:'Eje P', qrsAxis:'Eje QRS', tAxis:'Eje T', description:'Descripción', characteristics:'Características del ECG', usefulLeads:'Derivaciones más útiles:' },
+      pt: { learn:'Modo Aprendizagem', eval:'Modo Avaliação', group:'Grupo temático', rhythm:'Traçado a visualizar', lead:'Derivação / Visualização', all:`Todos os traçados (${TRACES.length})`, question:'Qual traçado, alteração ou erro técnico aparece no monitor?', score:'Acertos', next:'Próximo traçado →', pause:'Pausar', resume:'Continuar', hidden:'Traçado oculto — Identifique o caso', correct:'Correto!', incorrect:'Incorreto.', corresponds:'Corresponde a', is:'É', install:'Instalar Sinus Monitor', ios:'iPhone/iPad: abra no Safari → Compartilhar → Adicionar à Tela de Início.', android:'Android: toque em “Instalar Sinus Monitor”. Se o botão não aparecer, use o menu do Chrome → Instalar aplicativo.', viewTag:'VISUALIZAÇÃO: 12 DERIVAÇÕES', derivation:'DERIVAÇÃO', pDuration:'Duração P', qrsDuration:'Duração QRS', tDuration:'Duração T', pAxis:'Eixo P', qrsAxis:'Eixo QRS', tAxis:'Eixo T', description:'Descrição', characteristics:'Características do ECG', usefulLeads:'Derivações mais úteis:' }
     };
     const GROUP_OPTION_TEXT = {
-      es: { sinus:'1. Alteraciones sinusales y supraventriculares', blocks:'2. Bloqueos AV y bloqueos de rama', ectopy_vent:'3. Extrasístoles y arritmias ventriculares', escape_rhythms:'4. Ritmos suplentes / de escape', ischemia_infarct:'5. Isquemia, infarto y secuela', hypertrophy:'6. Hipertrofias ventriculares', electrolytes_pace:'7. Electrolitos, fármacos y marcapasos', special_errors:'8. Dextrocardia, Brugada y errores de colocación' },
-      pt: { sinus:'1. Alterações sinusais e supraventriculares', blocks:'2. Bloqueios AV e bloqueios de ramo', ectopy_vent:'3. Extrassístoles e arritmias ventriculares', escape_rhythms:'4. Ritmos de escape', ischemia_infarct:'5. Isquemia, infarto e sequela', hypertrophy:'6. Hipertrofias ventriculares', electrolytes_pace:'7. Eletrólitos, fármacos e marcapasso', special_errors:'8. Dextrocardia, Brugada e erros de colocação' }
+      es: { sinus:'1. Ritmos sinusales y auriculares', blocks:'2. Bloqueos cardíacos', ectopy_vent:'3. Extrasístoles y arritmias ventriculares', arrest_cpr:'4. Paro cardíaco y RCP', escape_pacing:'5. Ritmos de escape y marcapasos', ischemia_infarct:'6. Isquemia e infarto', hypertrophy_metabolic:'7. Hipertrofias, electrolitos y fármacos', special_errors:'8. Patrones especiales y errores técnicos' },
+      pt: { sinus:'1. Ritmos sinusais e atriais', blocks:'2. Bloqueios cardíacos', ectopy_vent:'3. Extrassístoles e arritmias ventriculares', arrest_cpr:'4. Parada cardíaca e RCP', escape_pacing:'5. Ritmos de escape e marcapasso', ischemia_infarct:'6. Isquemia e infarto', hypertrophy_metabolic:'7. Hipertrofias, eletrólitos e fármacos', special_errors:'8. Padrões especiais e erros técnicos' }
     };
     const LEAD_OPTION_TEXT = {
       es: { ALL12:'Vista de 12 derivaciones', DI:'DI (Brazo der. – Brazo izq.)', DII:'DII (Cara inferior)', DIII:'DIII (Cara inferior)', aVR:'aVR (Brazo derecho)', aVL:'aVL (Lateral alta)', aVF:'aVF (Cara inferior)', V1:'V1 (Precordial derecha)', V2:'V2 (Precordial derecha/septal)', V3:'V3 (Precordial anterior)', V4:'V4 (Precordial anterior)', V5:'V5 (Precordial lateral)', V6:'V6 (Precordial lateral)' },
@@ -1541,9 +1668,9 @@
 
     function localizedTrace(trace) {
       if (currentLanguage === 'pt' && PT_CONTENT[trace.id]) {
-        return { ...PT_CONTENT[trace.id], groupLabel: PT_GROUPS[trace.group] };
+        return { ...PT_CONTENT[trace.id], name: SIMPLE_NAMES.pt[trace.id] || PT_CONTENT[trace.id].name, groupLabel: GROUP_LABELS.pt[trace.group] };
       }
-      return { name: trace.name, desc: trace.desc, criteria: [...trace.criteria, ...(EXTRA_CRITERIA[trace.id] || [])], leads: BEST_LEADS[trace.id] || trace.lead, groupLabel: trace.groupLabel };
+      return { name: SIMPLE_NAMES.es[trace.id] || trace.name, desc: trace.desc, criteria: [...trace.criteria, ...(EXTRA_CRITERIA[trace.id] || [])], leads: BEST_LEADS[trace.id] || trace.lead, groupLabel: GROUP_LABELS.es[trace.group] };
     }
 
     function setLanguage(language) {
@@ -1570,6 +1697,9 @@
       document.getElementById('labelPAxis').textContent = ui.pAxis;
       document.getElementById('labelQrsAxis').textContent = ui.qrsAxis;
       document.getElementById('labelTAxis').textContent = ui.tAxis;
+      document.getElementById('descLabel').textContent = ui.description;
+      document.getElementById('criteriaLabel').textContent = ui.characteristics;
+      document.getElementById('leadTitle').textContent = ui.usefulLeads;
 
       document.querySelectorAll('#groupSelect option').forEach(option => {
         option.textContent = option.value === 'all' ? ui.all : GROUP_OPTION_TEXT[currentLanguage][option.value];
@@ -1685,6 +1815,9 @@
         triplet_vent: { qrsDuration: 160, qrsAxis: -100, tAxis: 80 },
         vtach: { pDuration: txt('No medible', 'Não mensurável'), pr: txt('No medible', 'Não mensurável'), qrsDuration: 160, pAxis: txt('No medible', 'Não mensurável'), qrsAxis: -110, tAxis: 70 },
         vfib: { pDuration: txt('No medible', 'Não mensurável'), qrsDuration: txt('No medible', 'Não mensurável'), tDuration: txt('No medible', 'Não mensurável'), pr: txt('No medible', 'Não mensurável'), pAxis: txt('No medible', 'Não mensurável'), qrsAxis: txt('No medible', 'Não mensurável'), tAxis: txt('No medible', 'Não mensurável'), noQt: true, noSokolow: true },
+        asystole: { pDuration: txt('No medible', 'Não mensurável'), qrsDuration: txt('No medible', 'Não mensurável'), tDuration: txt('No medible', 'Não mensurável'), pr: txt('No medible', 'Não mensurável'), pAxis: txt('No medible', 'Não mensurável'), qrsAxis: txt('No medible', 'Não mensurável'), tAxis: txt('No medible', 'Não mensurável'), noQt: true, noSokolow: true },
+        polymorphic_vt: { pDuration: txt('No medible', 'Não mensurável'), qrsDuration: '160–220 ms', tDuration: txt('No medible', 'Não mensurável'), pr: txt('No medible', 'Não mensurável'), pAxis: txt('No medible', 'Não mensurável'), qrsAxis: txt('Variable', 'Variável'), tAxis: txt('Variable', 'Variável'), noQt: true, noSokolow: true },
+        cpr_artifact: { pDuration: txt('No medible durante RCP', 'Não mensurável durante RCP'), qrsDuration: txt('No medible durante RCP', 'Não mensurável durante RCP'), tDuration: txt('No medible durante RCP', 'Não mensurável durante RCP'), pr: txt('No medible durante RCP', 'Não mensurável durante RCP'), pAxis: txt('No interpretable', 'Não interpretável'), qrsAxis: txt('No interpretable', 'Não interpretável'), tAxis: txt('No interpretable', 'Não interpretável'), noQt: true, noSokolow: true },
         escape_junctional: { pDuration: txt('No visible', 'Não visível'), pr: txt('No medible', 'Não mensurável'), pAxis: txt('No medible', 'Não mensurável') },
         escape_ventricular: { pDuration: txt('No visible', 'Não visível'), pr: txt('No medible', 'Não mensurável'), qrsDuration: 150, pAxis: txt('No medible', 'Não mensurável'), qrsAxis: -90, tAxis: 80 },
         stemi_inferior: { tDuration: 210, tAxis: -45 },
@@ -1768,9 +1901,8 @@
         document.getElementById('eduTitle').textContent = content.name;
         document.getElementById('eduCategory').textContent = content.groupLabel;
         document.getElementById('eduDesc').textContent = content.desc;
-        const leadTitle = currentLanguage === 'pt' ? 'Derivações mais úteis' : 'Derivaciones más útiles';
-        const expandedCriteria = [...content.criteria, `<strong>${leadTitle}:</strong> ${content.leads}`];
-        document.getElementById('eduCriteria').innerHTML = expandedCriteria.map(c => `<li>${c}</li>`).join('');
+        document.getElementById('eduCriteria').innerHTML = content.criteria.map(c => `<li>${c}</li>`).join('');
+        document.getElementById('eduLeads').textContent = content.leads;
       } else {
         document.getElementById('monitorBanner').textContent = UI_TEXT[currentLanguage].hidden;
       }
@@ -2167,6 +2299,23 @@
                  0.28 * Math.sin(xSec * 37 + 1.4) +
                  0.16 * Math.cos(xSec * 13);
         }
+        case 'asystole': {
+          return 0.006 * Math.sin(xSec * 3.2) + 0.003 * Math.sin(xSec * 17.1);
+        }
+        case 'polymorphic_vt': {
+          const period = 60 / 190;
+          const beat = Math.floor(xSec / period);
+          const t = (xSec % period) / period;
+          const envelope = 0.45 + 0.60 * Math.abs(Math.sin(beat * 0.42));
+          const polarity = Math.sin(beat * 0.55) >= 0 ? 1 : -1;
+          return polarity * envelope * (gauss(t, 0.30, 0.075, 1.0) - gauss(t, 0.58, 0.09, 0.55));
+        }
+        case 'cpr_artifact': {
+          const compressionPeriod = 60 / 110;
+          const t = (xSec % compressionPeriod) / compressionPeriod;
+          const artifact = gauss(t, 0.18, 0.045, 0.85) - gauss(t, 0.34, 0.07, 0.48) + gauss(t, 0.63, 0.13, 0.22);
+          return artifact + 0.035 * Math.sin(xSec * 19);
+        }
         case 'hyperkalemia': {
           const period = 60 / 62;
           return normalBeat((xSec % period) / period, { pAmp: 0.07, qrsWidth: 0.019, tAmp: 0.80, tSigma: 0.023, ...mod });
@@ -2349,7 +2498,7 @@
       window.addEventListener('load', async () => {
         try {
           const registration = await navigator.serviceWorker.register(
-            './service-worker.js?v=16',
+            './service-worker.js?v=17',
             { updateViaCache: 'none' }
           );
           await registration.update();
